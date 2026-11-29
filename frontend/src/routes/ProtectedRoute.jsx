@@ -1,16 +1,25 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function ProtectedRoute({ allowedRoles = [] }) {
   const { user, role, isAuthenticated, loading, notifyPermissionDenied } = useAuth();
   const location = useLocation();
+  const isUnauthorized = Boolean(
+    isAuthenticated && user && allowedRoles.length > 0 && !allowedRoles.includes(role)
+  );
+
+  useEffect(() => {
+    if (isUnauthorized) {
+      notifyPermissionDenied(`Not permitted: Your account role (${role}) cannot access ${location.pathname}.`);
+    }
+  }, [isUnauthorized, location.pathname, notifyPermissionDenied, role]);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div role="status" aria-live="polite" className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <div aria-hidden="true" className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
           <p className="mt-3 text-xs font-semibold text-slate-500">Checking authorization...</p>
         </div>
       </div>
@@ -23,10 +32,7 @@ export default function ProtectedRoute({ allowedRoles = [] }) {
   }
 
   // If user role is not permitted for this route
-  if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
-    // Notify user with "Not permitted" alert
-    notifyPermissionDenied(`Not permitted: Your account role (${role}) cannot access ${location.pathname}.`);
-
+  if (isUnauthorized) {
     // Redirect to their own role dashboard
     const roleHome =
       role === 'STUDENT' ? '/student' :

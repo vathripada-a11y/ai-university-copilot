@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, UserRound } from 'lucide-react';
 import DataTable from '../../components/DataTable';
+import ErrorState from '../../components/ErrorState';
 import PageHeader from '../../components/PageHeader';
 import { getMyTimetable } from '../../api/timetable';
 
@@ -16,9 +17,12 @@ export default function StudentTimetable() {
   const [selectedDay, setSelectedDay] = useState(getInitialDay);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
+    setError('');
     getMyTimetable()
       .then((slots) => {
         if (isMounted) setTimetable(slots);
@@ -34,7 +38,16 @@ export default function StudentTimetable() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [retryCount]);
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Section A Timetable" description="Browse your weekly class schedule by day." />
+        <ErrorState message={error} onRetry={() => setRetryCount((count) => count + 1)} />
+      </div>
+    );
+  }
 
   const daySlots = timetable.filter((slot) => slot.day === selectedDay);
   const columns = [
@@ -74,12 +87,6 @@ export default function StudentTimetable() {
         title="Section A Timetable"
         description="Browse your weekly class schedule by day."
       />
-
-      {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
 
       <div role="tablist" aria-label="Timetable day" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {DAYS.map((day) => (

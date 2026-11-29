@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../components/PageHeader';
+import ErrorState from '../../components/ErrorState';
 import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
 import { getMyAttendance } from '../../api/attendance';
@@ -27,10 +28,13 @@ export default function StudentDashboard() {
   const [todayClasses, setTodayClasses] = useState(null);
   const [assignmentData, setAssignmentData] = useState(null);
   const [notices, setNotices] = useState([]);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
+    setError('');
 
     Promise.all([
       getMyAttendance(),
@@ -48,6 +52,7 @@ export default function StudentDashboard() {
       })
       .catch((err) => {
         console.error('Failed to load student dashboard data:', err);
+        if (isMounted) setError('Your dashboard data could not be loaded. Please try again.');
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -56,13 +61,25 @@ export default function StudentDashboard() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [retryCount]);
 
   if (loading) {
     return (
-      <div className="py-16 text-center">
-        <div className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <div role="status" aria-live="polite" className="py-16 text-center">
+        <div aria-hidden="true" className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
         <p className="mt-3 text-xs text-slate-500 font-medium">Loading your student dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title={`Welcome back, ${user?.name?.split(' ')[0] || 'Student'}!`}
+          description="ISE 5th Semester • Section A"
+        />
+        <ErrorState message={error} onRetry={() => setRetryCount((count) => count + 1)} />
       </div>
     );
   }
@@ -231,7 +248,7 @@ export default function StudentDashboard() {
           </div>
 
           <div className="space-y-3 flex-1">
-            {notices.map((notice) => (
+            {notices.length > 0 ? notices.map((notice) => (
               <div
                 key={notice.id}
                 className="p-3 rounded-lg border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition"
@@ -252,7 +269,9 @@ export default function StudentDashboard() {
                   </span>
                 </div>
               </div>
-            ))}
+            )) : (
+              <p className="py-6 text-center text-sm text-slate-500">No recent notices are available.</p>
+            )}
           </div>
         </div>
       </div>

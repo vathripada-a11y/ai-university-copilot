@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { loginApi, logoutApi, getCurrentUser } from '../api/auth';
 
 const AuthContext = createContext(null);
@@ -38,13 +38,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const notifyPermissionDenied = (message = 'Access Denied: You do not have permission to view that page.') => {
+  const notifyPermissionDenied = useCallback((message = 'Access Denied: You do not have permission to view that page.') => {
     setPermissionNotice(message);
-  };
+  }, []);
 
-  const clearPermissionNotice = () => {
+  const clearPermissionNotice = useCallback(() => {
     setPermissionNotice(null);
-  };
+  }, []);
 
   const value = {
     user,

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarDays, FileText, X } from 'lucide-react';
+import ErrorState from '../../components/ErrorState';
 import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
+import useDialogFocus from '../../hooks/useDialogFocus';
 import { getMyAssignments, submitAssignment } from '../../api/assignments';
 
 const TABS = [
@@ -27,9 +29,15 @@ export default function StudentAssignments() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [toast, setToast] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
+  const submissionDialogRef = useDialogFocus(Boolean(selectedAssignment), () => {
+    if (!isSubmitting) setSelectedAssignment(null);
+  });
 
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
+    setError('');
     getMyAssignments()
       .then((data) => {
         if (isMounted) setAssignmentData(data);
@@ -45,13 +53,22 @@ export default function StudentAssignments() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [retryCount]);
 
   useEffect(() => {
     if (!toast) return undefined;
     const timeout = window.setTimeout(() => setToast(''), 3500);
     return () => window.clearTimeout(timeout);
   }, [toast]);
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="My Assignments" description="Review deadlines and submit your coursework." />
+        <ErrorState message={error} onRetry={() => setRetryCount((count) => count + 1)} />
+      </div>
+    );
+  }
 
   const assignments = assignmentData?.assignments || [];
   const counts = {
@@ -103,12 +120,6 @@ export default function StudentAssignments() {
         description="Review deadlines and submit your coursework."
       />
 
-      {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
-
       <div role="tablist" aria-label="Assignment status" className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((tab) => (
           <button
@@ -135,8 +146,8 @@ export default function StudentAssignments() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-          <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
+        <div role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+          <div aria-hidden="true" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
           <p className="mt-2 text-xs font-medium text-slate-500">Loading assignments...</p>
         </div>
       ) : visibleAssignments.length === 0 ? (
@@ -185,16 +196,18 @@ export default function StudentAssignments() {
 
       {selectedAssignment && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/60 p-4 sm:items-center"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !isSubmitting) setSelectedAssignment(null);
           }}
         >
           <section
+            ref={submissionDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="submission-dialog-title"
-            className="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl sm:p-6"
+            className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -216,6 +229,7 @@ export default function StudentAssignments() {
               <label className="block text-sm font-medium text-slate-700">
                 Submission text
                 <textarea
+                  data-dialog-autofocus
                   value={submissionText}
                   onChange={(event) => setSubmissionText(event.target.value)}
                   rows={5}

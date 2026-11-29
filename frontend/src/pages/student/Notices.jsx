@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import DataTable from '../../components/DataTable';
+import ErrorState from '../../components/ErrorState';
 import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { getMyNotices } from '../../api/notices';
@@ -14,9 +15,12 @@ export default function StudentNotices() {
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
+    setError('');
     getMyNotices()
       .then((items) => {
         if (isMounted) setNotices(items);
@@ -32,7 +36,19 @@ export default function StudentNotices() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [retryCount]);
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Student Notices"
+          description="Announcements addressed to all, students, or Section A."
+        />
+        <ErrorState message={error} onRetry={() => setRetryCount((count) => count + 1)} />
+      </div>
+    );
+  }
 
   const columns = [
     {
@@ -61,12 +77,6 @@ export default function StudentNotices() {
         title="Student Notices"
         description="Announcements addressed to all, students, or Section A."
       />
-
-      {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
 
       <DataTable
         columns={columns}

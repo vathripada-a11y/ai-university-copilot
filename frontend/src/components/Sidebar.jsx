@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   GraduationCap,
@@ -13,9 +13,28 @@ import {
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import useDialogFocus from '../hooks/useDialogFocus';
 
 export default function Sidebar({ isOpen, onClose }) {
   const { user, role } = useAuth();
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
+  ));
+  const sidebarRef = useDialogFocus(isOpen && isMobile, onClose);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 1023px)');
+    const updateViewport = () => setIsMobile(mediaQuery.matches);
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return;
+    if (isMobile && !isOpen) sidebar.setAttribute('inert', '');
+    else sidebar.removeAttribute('inert');
+  }, [isMobile, isOpen, sidebarRef]);
 
   // Role-specific navigation links
   const getNavItems = () => {
@@ -42,10 +61,12 @@ export default function Sidebar({ isOpen, onClose }) {
       case 'ADMIN':
         return [
           { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
-          { name: 'User Management', path: '/admin/users', icon: Users },
-          { name: 'Master Timetable', path: '/admin/timetable', icon: Calendar },
-          { name: 'Notices & Circulars', path: '/admin/notices', icon: Bell },
-          { name: 'AI Copilot', path: '/admin/copilot', icon: Bot }
+          { name: 'Users', path: '/admin/users', icon: Users },
+          { name: 'Timetable', path: '/admin/timetable', icon: Calendar },
+          { name: 'Attendance Overview', path: '/admin/attendance', icon: CheckCircle2 },
+          { name: 'Notices', path: '/admin/notices', icon: Bell },
+          { name: 'AI Copilot', path: '/admin/copilot', icon: Bot },
+          { name: 'Copilot Logs', path: '/admin/copilot-logs', icon: ClipboardList }
         ];
       default:
         return [];
@@ -58,14 +79,22 @@ export default function Sidebar({ isOpen, onClose }) {
     <>
       {/* Mobile Backdrop */}
       {isOpen && (
-        <div
+        <button
+          type="button"
           onClick={onClose}
+          aria-label="Close navigation"
           className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden transition-opacity"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
+        ref={sidebarRef}
+        id="primary-navigation"
+        aria-label="Campus navigation"
+        aria-hidden={isMobile && !isOpen ? 'true' : undefined}
+        aria-modal={isMobile && isOpen ? 'true' : undefined}
+        role={isMobile && isOpen ? 'dialog' : undefined}
         className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -108,7 +137,7 @@ export default function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <NavLink
               key={item.path}

@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { AlertCircle, X } from 'lucide-react';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import ChatPanel from './ChatPanel';
 import { useAuth } from '../context/AuthContext';
 
 export default function Layout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { permissionNotice, clearPermissionNotice } = useAuth();
+  const { pathname } = useLocation();
+  const isCopilotRoute = ['/student/copilot', '/faculty/copilot', '/admin/copilot'].includes(pathname);
 
   return (
     <div className="min-h-screen bg-slate-100/70 flex">
@@ -19,7 +22,10 @@ export default function Layout() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <Topbar onMenuClick={() => setIsSidebarOpen(true)} />
+        <Topbar
+          isMenuOpen={isSidebarOpen}
+          onMenuClick={() => setIsSidebarOpen(true)}
+        />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {/* Unauthorized Redirection Alert Banner */}
@@ -42,7 +48,7 @@ export default function Layout() {
             </div>
           )}
 
-          <Outlet />
+          {isCopilotRoute ? <ChatPanel /> : <Outlet />}
         </main>
       </div>
     </div>

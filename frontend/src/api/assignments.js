@@ -1,8 +1,12 @@
-import { ASSIGNMENTS } from '../mock/db';
+import { ASSIGNMENTS, SUBJECTS, USERS } from '../mock/db';
 import { getCurrentUser } from './auth';
 
 const delay = (ms = 180) => new Promise((resolve) => setTimeout(resolve, ms));
 const studentSubmissions = new Map();
+
+export const resetAssignmentSubmissions = () => {
+  studentSubmissions.clear();
+};
 
 export const getMyAssignments = async () => {
   await delay();
@@ -15,14 +19,17 @@ export const getMyAssignments = async () => {
   const isRahul = currentUser.id === 'stu-2' || currentUser.email === 'student2@demo.edu';
   const submissions = studentSubmissions.get(currentUser.id) || {};
 
-  const processed = ASSIGNMENTS.map((asg) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const processed = ASSIGNMENTS.filter((asg) => (
+    !asg.section || (asg.section === currentUser.section && asg.department === currentUser.department)
+  )).map((asg) => {
     let status = 'PENDING';
     if (isAnanya) {
-      status = asg.statusForAnanya;
+      status = asg.statusForAnanya || (asg.dueDate < today ? 'OVERDUE' : 'PENDING');
     } else if (isRahul) {
-      status = asg.statusForRahul;
+      status = asg.statusForRahul || (asg.dueDate < today ? 'OVERDUE' : 'PENDING');
     } else {
-      status = asg.statusForRahul; // default for other demo students
+      status = asg.statusForRahul || (asg.dueDate < today ? 'OVERDUE' : 'PENDING');
     }
 
     const submission = submissions[asg.id];
@@ -92,10 +99,57 @@ export const getFacultyAssignments = async () => {
     throw new Error('Unauthorized: Faculty session required.');
   }
 
-  const createdByMe = ASSIGNMENTS.filter((asg) => asg.facultyId === currentUser.id);
+  const createdByMe = ASSIGNMENTS
+    .filter((asg) => asg.facultyId === currentUser.id)
+    .map((assignment) => {
+      const students = USERS.filter((user) => (
+        user.role === 'STUDENT' && user.department === currentUser.department
+        && (!assignment.section || user.section === assignment.section)
+      ));
+      const submittedCount = students.filter((student) => {
+        if (student.id === 'stu-1') return ['SUBMITTED', 'LATE'].includes(assignment.statusForAnanya);
+        return ['SUBMITTED', 'LATE'].includes(assignment.statusForRahul);
+      }).length;
+      return { ...assignment, submittedCount, totalCount: students.length };
+    });
 
   return {
     assignments: createdByMe,
     totalCreated: createdByMe.length
   };
+};
+
+export const createFacultyAssignment = async ({ subjectId, title, description, deadline }) => {
+  await delay();
+  const currentUser = getCurrentUser();
+  if (!currentUser || currentUser.role !== 'FACULTY') {
+    throw new Error('Unauthorized: Faculty session required.');
+  }
+
+  const subject = SUBJECTS.find((item) => item.id === subjectId && item.facultyId === currentUser.id);
+  if (!subject) throw new Error('You are not assigned to this course.');
+  if (!(title || '').trim()) throw new Error('Assignment title is required.');
+  const parsedDeadline = new Date(`${deadline}T00:00:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline || '') || Number.isNaN(parsedDeadline.getTime()) || parsedDeadline.toISOString().slice(0, 10) !== deadline) {
+    throw new Error('Choose a valid deadline.');
+  }
+  if (deadline < new Date().toISOString().slice(0, 10)) {
+    throw new Error('Deadline cannot be in the past.');
+  }
+
+  const assignment = {
+    id: `asg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    subject: subject.name,
+    code: subject.code,
+    title: title.trim(),
+    description: (description || '').trim(),
+    dueDate: deadline,
+    totalMarks: 0,
+    facultyId: currentUser.id,
+    facultyName: currentUser.name,
+    department: currentUser.department,
+    section: 'A'
+  };
+  ASSIGNMENTS.push(assignment);
+  return assignment;
 };

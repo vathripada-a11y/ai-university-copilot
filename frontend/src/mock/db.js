@@ -211,6 +211,8 @@ export const ATTENDANCE = {
   ]
 };
 
+export const ATTENDANCE_LOG = [];
+
 // Weekly Timetable for ISE 5th Sem Section A (Monday - Saturday)
 export const TIMETABLE = [
   // Monday
@@ -426,3 +428,32 @@ export const NOTICES = [
     priority: 'LOW'
   }
 ];
+
+export const copilotLogs = [];
+
+const cloneMockData = (value) => JSON.parse(JSON.stringify(value));
+const initialMockData = {
+  users: cloneMockData(USERS),
+  attendance: cloneMockData(ATTENDANCE),
+  attendanceLog: cloneMockData(ATTENDANCE_LOG),
+  timetable: cloneMockData(TIMETABLE),
+  assignments: cloneMockData(ASSIGNMENTS),
+  notices: cloneMockData(NOTICES),
+  copilotLogs: cloneMockData(copilotLogs)
+};
+
+const restoreArray = (target, initialValue) => {
+  target.splice(0, target.length, ...cloneMockData(initialValue));
+};
+
+export const resetMockDatabase = () => {
+  restoreArray(USERS, initialMockData.users);
+  restoreArray(ATTENDANCE_LOG, initialMockData.attendanceLog);
+  restoreArray(TIMETABLE, initialMockData.timetable);
+  restoreArray(ASSIGNMENTS, initialMockData.assignments);
+  restoreArray(NOTICES, initialMockData.notices);
+  restoreArray(copilotLogs, initialMockData.copilotLogs);
+
+  Object.keys(ATTENDANCE).forEach((studentId) => delete ATTENDANCE[studentId]);
+  Object.assign(ATTENDANCE, cloneMockData(initialMockData.attendance));
+};

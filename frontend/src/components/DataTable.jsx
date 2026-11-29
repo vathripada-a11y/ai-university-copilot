@@ -9,8 +9,8 @@ export default function DataTable({
 }) {
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200/80 p-8 text-center">
-        <div className="inline-block w-6 h-6 border-2 border-blue-900 border-t-transparent rounded-full animate-spin"></div>
+      <div role="status" aria-live="polite" className="bg-white rounded-xl border border-slate-200/80 p-8 text-center">
+        <div aria-hidden="true" className="inline-block w-6 h-6 border-2 border-blue-900 border-t-transparent rounded-full animate-spin"></div>
         <p className="mt-2 text-xs text-slate-500 font-medium">Loading data...</p>
       </div>
     );
@@ -18,7 +18,7 @@ export default function DataTable({
 
   if (!data || data.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200/80 p-8 text-center text-slate-500">
+      <div role="status" className="bg-white rounded-xl border border-slate-200/80 p-8 text-center text-slate-500">
         <p className="text-sm">{emptyMessage}</p>
       </div>
     );

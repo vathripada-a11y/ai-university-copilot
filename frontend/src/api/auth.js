@@ -8,6 +8,10 @@ export const loginApi = async (email, password) => {
   const normalizedEmail = (email || '').trim().toLowerCase();
   const user = USERS.find((u) => u.email.toLowerCase() === normalizedEmail);
 
+  if (user && user.isActive === false) {
+    throw new Error('Account deactivated');
+  }
+
   if (!user || user.password !== password) {
     throw new Error('Invalid email or password');
   }

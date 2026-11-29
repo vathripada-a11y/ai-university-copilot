@@ -3,7 +3,6 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ProtectedRoute from './ProtectedRoute';
 import Layout from '../components/Layout';
-import PlaceholderPage from '../components/PlaceholderPage';
 
 // Pages
 import Login from '../pages/auth/Login';
@@ -13,15 +12,27 @@ import StudentTimetable from '../pages/student/Timetable';
 import StudentAssignments from '../pages/student/Assignments';
 import StudentNotices from '../pages/student/Notices';
 import FacultyDashboard from '../pages/faculty/Dashboard';
+import FacultyTimetable from '../pages/faculty/TeachingTimetable';
+import FacultyOfferings from '../pages/faculty/Offerings';
+import MarkAttendance from '../pages/faculty/MarkAttendance';
+import FacultyAssignments from '../pages/faculty/Assignments';
+import FacultyNotices from '../pages/faculty/Notices';
 import AdminDashboard from '../pages/admin/Dashboard';
+import AdminUsers from '../pages/admin/Users';
+import AdminTimetable from '../pages/admin/TimetableManagement';
+import AdminAttendanceOverview from '../pages/admin/AttendanceOverview';
+import AdminNotices from '../pages/admin/Notices';
+import AdminCopilotLogs from '../pages/admin/CopilotLogs';
+import NotFound from '../pages/NotFound';
 
 function RootRedirect() {
   const { role, isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin"></div>
+      <div role="status" aria-live="polite" className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <span className="sr-only">Loading your account...</span>
+        <div aria-hidden="true" className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -47,8 +58,9 @@ function LoginRoute() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+      <div role="status" aria-live="polite" className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <span className="sr-only">Loading your account...</span>
+        <div aria-hidden="true" className="w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -84,7 +96,7 @@ export default function AppRoutes() {
           <Route path="/student/timetable" element={<StudentTimetable />} />
           <Route path="/student/assignments" element={<StudentAssignments />} />
           <Route path="/student/notices" element={<StudentNotices />} />
-          <Route path="/student/copilot" element={<PlaceholderPage title="AI University Copilot Assistant" />} />
+          <Route path="/student/copilot" element={null} />
         </Route>
       </Route>
 
@@ -92,12 +104,12 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['FACULTY']} />}>
         <Route element={<Layout />}>
           <Route path="/faculty" element={<FacultyDashboard />} />
-          <Route path="/faculty/timetable" element={<PlaceholderPage title="My Teaching Timetable" />} />
-          <Route path="/faculty/offerings" element={<PlaceholderPage title="Assigned Course Offerings" />} />
-          <Route path="/faculty/attendance" element={<PlaceholderPage title="Mark Student Attendance" />} />
-          <Route path="/faculty/assignments" element={<PlaceholderPage title="Manage Assignments & Grades" />} />
-          <Route path="/faculty/notices" element={<PlaceholderPage title="Departmental Circulars" />} />
-          <Route path="/faculty/copilot" element={<PlaceholderPage title="AI Teaching Assistant Copilot" />} />
+          <Route path="/faculty/timetable" element={<FacultyTimetable />} />
+          <Route path="/faculty/offerings" element={<FacultyOfferings />} />
+          <Route path="/faculty/attendance" element={<MarkAttendance />} />
+          <Route path="/faculty/assignments" element={<FacultyAssignments />} />
+          <Route path="/faculty/notices" element={<FacultyNotices />} />
+          <Route path="/faculty/copilot" element={null} />
         </Route>
       </Route>
 
@@ -105,15 +117,17 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route element={<Layout />}>
           <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/users" element={<PlaceholderPage title="User Management (Students & Faculty)" />} />
-          <Route path="/admin/timetable" element={<PlaceholderPage title="Master Institution Schedule" />} />
-          <Route path="/admin/notices" element={<PlaceholderPage title="Circulars & Notice Publication" />} />
-          <Route path="/admin/copilot" element={<PlaceholderPage title="Copilot Campus Operations Console" />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/timetable" element={<AdminTimetable />} />
+          <Route path="/admin/attendance" element={<AdminAttendanceOverview />} />
+          <Route path="/admin/notices" element={<AdminNotices />} />
+          <Route path="/admin/copilot" element={null} />
+          <Route path="/admin/copilot-logs" element={<AdminCopilotLogs />} />
         </Route>
       </Route>
 
       {/* Catch-All / 404 */}
-      <Route path="*" element={<RootRedirect />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

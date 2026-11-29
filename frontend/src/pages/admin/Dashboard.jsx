@@ -7,10 +7,12 @@ import {
   ArrowRight,
   ShieldCheck,
   Building2,
-  Calendar
+  Calendar,
+  CheckCircle2
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../components/PageHeader';
+import ErrorState from '../../components/ErrorState';
 import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
 import { getAdminStats } from '../../api/users';
@@ -22,10 +24,13 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
   const [allNotices, setAllNotices] = useState([]);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
+    setError('');
 
     Promise.all([getAdminStats(), getAllNotices()])
       .then(([adminStats, notices]) => {
@@ -36,6 +41,7 @@ export default function AdminDashboard() {
       })
       .catch((err) => {
         console.error('Failed to load admin dashboard data:', err);
+        if (isMounted) setError(err.message || 'Dashboard data could not be loaded. Please try again.');
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -44,13 +50,25 @@ export default function AdminDashboard() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [retryCount]);
 
   if (loading) {
     return (
-      <div className="py-16 text-center">
-        <div className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <div role="status" aria-live="polite" className="py-16 text-center">
+        <div aria-hidden="true" className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
         <p className="mt-3 text-xs text-slate-500 font-medium">Loading institutional administration console...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Campus Administration Console"
+          description="SDM Institute of Technology, Ujire • Academic Year 2026-27"
+        />
+        <ErrorState message={error} onRetry={() => setRetryCount((count) => count + 1)} />
       </div>
     );
   }
@@ -115,7 +133,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="space-y-3">
-            {allNotices.map((notice) => (
+            {allNotices.length ? allNotices.slice(0, 4).map((notice) => (
               <div
                 key={notice.id}
                 className="p-3.5 rounded-lg border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition"
@@ -137,7 +155,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               </div>
-            ))}
+            )) : <p className="py-6 text-center text-sm text-slate-500">No notices have been published yet.</p>}
           </div>
         </div>
 
@@ -177,6 +195,26 @@ export default function AdminDashboard() {
                 >
                   <span className="flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-blue-900" /> Configure Master Schedule
+                  </span>
+                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                </Link>
+
+                <Link
+                  to="/admin/attendance"
+                  className="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-medium text-slate-800 transition"
+                >
+                  <span className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-900" /> View attendance overview
+                  </span>
+                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                </Link>
+
+                <Link
+                  to="/admin/notices"
+                  className="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-medium text-slate-800 transition"
+                >
+                  <span className="flex items-center gap-2">
+                    <Bell className="w-3.5 h-3.5 text-blue-900" /> Manage notices
                   </span>
                   <ArrowRight className="w-3 h-3 text-slate-400" />
                 </Link>

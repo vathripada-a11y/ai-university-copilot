@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import DataTable from '../../components/DataTable';
+import ErrorState from '../../components/ErrorState';
 import PageHeader from '../../components/PageHeader';
 import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
@@ -11,9 +12,12 @@ export default function StudentAttendance() {
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
+    setError('');
     getMyAttendance()
       .then((data) => {
         if (isMounted) setAttendance(data);
@@ -29,7 +33,19 @@ export default function StudentAttendance() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [retryCount]);
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="My Attendance"
+          description="Track your attendance by subject and stay above the 75% requirement."
+        />
+        <ErrorState message={error} onRetry={() => setRetryCount((count) => count + 1)} />
+      </div>
+    );
+  }
 
   const subjects = attendance?.subjects || [];
   const filteredSubjects = selectedSubject === 'all'
@@ -80,12 +96,6 @@ export default function StudentAttendance() {
         title="My Attendance"
         description="Track your attendance by subject and stay above the 75% requirement."
       />
-
-      {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StatCard
