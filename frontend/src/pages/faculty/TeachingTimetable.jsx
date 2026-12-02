@@ -3,14 +3,15 @@ import { MapPin, Users } from 'lucide-react';
 import DataTable from '../../components/DataTable';
 import PageHeader from '../../components/PageHeader';
 import { getMyTimetable } from '../../api/timetable';
+import { endOfDayLocal, todayISO } from '../../utils/dates';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export default function TeachingTimetable() {
   const [timetable, setTimetable] = useState([]);
   const [selectedDay, setSelectedDay] = useState(() => {
-    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    return DAYS.includes(today) ? today : 'Monday';
+    const weekday = endOfDayLocal(todayISO()).getDay();
+    return DAYS[weekday === 0 ? 0 : weekday - 1] || 'Monday';
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

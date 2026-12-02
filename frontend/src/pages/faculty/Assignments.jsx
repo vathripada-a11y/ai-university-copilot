@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import useDialogFocus from '../../hooks/useDialogFocus';
-import { createFacultyAssignment, getFacultyAssignments } from '../../api/assignments';
+import { createFacultyAssignment, getAssignmentSubmissions, getFacultyAssignments } from '../../api/assignments';
 import { getFacultyOfferings } from '../../api/users';
 import { endOfDayLocal, isBeforeToday, todayISO } from '../../utils/dates';
 
-const formatDate = (date) => new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
+const formatDate = (date) => endOfDayLocal(date).toLocaleDateString('en-IN', {
   day: 'numeric',
   month: 'short',
   year: 'numeric'
@@ -16,6 +16,12 @@ export default function FacultyAssignments() {
   const [assignments, setAssignments] = useState([]);
   const [offerings, setOfferings] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [selectedAssignment, setSelectedAssignment] = useState(null);
+  const [submissionData, setSubmissionData] = useState(null);
+  const [submissionTab, setSubmissionTab] = useState('SUBMITTED');
+  const [submissionSearch, setSubmissionSearch] = useState('');
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [submissionError, setSubmissionError] = useState('');
   const [form, setForm] = useState({ subjectId: '', title: '', description: '', deadline: '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,6 +32,7 @@ export default function FacultyAssignments() {
   const createDialogRef = useDialogFocus(showCreate, () => {
     if (!saving) setShowCreate(false);
   });
+  const submissionDialogRef = useDialogFocus(Boolean(selectedAssignment), () => setSelectedAssignment(null));
 
   useEffect(() => {
     let isMounted = true;
@@ -55,6 +62,31 @@ export default function FacultyAssignments() {
     const timeout = window.setTimeout(() => setToast(''), 3500);
     return () => window.clearTimeout(timeout);
   }, [toast]);
+
+  useEffect(() => {
+    if (!selectedAssignment) return undefined;
+    let active = true;
+    setLoadingSubmissions(true);
+    setSubmissionError('');
+    setSubmissionData(null);
+    getAssignmentSubmissions(selectedAssignment.id)
+      .then((data) => {
+        if (active) setSubmissionData(data);
+      })
+      .catch((err) => {
+        if (active) {
+          setSubmissionError(err.message || 'Submissions could not be loaded.');
+          setToastIsError(true);
+          setToast(err.message || 'Submissions could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingSubmissions(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedAssignment]);
 
   const openCreate = () => {
     setForm({ subjectId: offerings[0]?.id || '', title: '', description: '', deadline: '' });
@@ -88,6 +120,20 @@ export default function FacultyAssignments() {
     }
   };
 
+  const openSubmissions = (assignment) => {
+    setSubmissionTab('SUBMITTED');
+    setSubmissionSearch('');
+    setSelectedAssignment(assignment);
+  };
+
+  const matchesSearch = (student) => {
+    const query = submissionSearch.trim().toLowerCase();
+    return !query || student.name.toLowerCase().includes(query) || student.usn.toLowerCase().includes(query);
+  };
+
+  const visibleSubmissions = (submissionData?.submissions || []).filter(matchesSearch);
+  const visibleNotSubmitted = (submissionData?.notSubmitted || []).filter(matchesSearch);
+
   return (
     <div className="space-y-6">
       <PageHeader title="Manage Assignments" description="Create and track assignments for your offerings." />
@@ -118,9 +164,9 @@ export default function FacultyAssignments() {
                 <span className="shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">Due {formatDate(assignment.dueDate)}</span>
               </div>
               {assignment.description && <p className="mt-3 text-sm leading-6 text-slate-600">{assignment.description}</p>}
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
-                <span className="text-slate-500">Submissions</span>
-                <span className="font-semibold text-slate-900">{assignment.submittedCount || 0} / {assignment.totalCount || 0}</span>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm">
+                <span className="text-slate-500">Submissions <strong className="ml-1 text-slate-900">{assignment.submittedCount || 0} / {assignment.totalCount || 0}</strong></span>
+                <button type="button" onClick={() => openSubmissions(assignment)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-900 hover:bg-blue-50">View submissions</button>
               </div>
             </article>
           ))}
@@ -160,6 +206,94 @@ export default function FacultyAssignments() {
                 <button type="submit" disabled={saving || offerings.length === 0} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">{saving ? 'Creating...' : 'Create assignment'}</button>
               </div>
             </form>
+          </section>
+        </div>
+      )}
+      {selectedAssignment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedAssignment(null); }}>
+          <section ref={submissionDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="assignment-submissions-title" className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="assignment-submissions-title" className="text-lg font-bold text-slate-900">Assignment submissions</h2>
+                <p className="mt-1 text-sm text-slate-600">{selectedAssignment.title}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedAssignment(null)} aria-label="Close submissions" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+            </div>
+
+            {submissionError && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{submissionError}</p>}
+            {!submissionError && submissionData && (
+              <>
+                <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-900">
+                      {submissionData.submittedCount} / {submissionData.totalCount} submitted
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      {submissionData.onTimeCount} on time · {submissionData.lateCount} late
+                    </p>
+                  </div>
+                  <div role="progressbar" aria-label="Submission progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={submissionData.totalCount ? (submissionData.submittedCount / submissionData.totalCount) * 100 : 0} className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${submissionData.totalCount ? (submissionData.submittedCount / submissionData.totalCount) * 100 : 0}%` }} />
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div role="tablist" aria-label="Submission status" className="flex gap-2">
+                    {[
+                      { id: 'SUBMITTED', label: 'Submitted', count: submissionData.submittedCount },
+                      { id: 'NOT_SUBMITTED', label: 'Not submitted', count: submissionData.notSubmitted.length }
+                    ].map((tab) => (
+                      <button key={tab.id} type="button" role="tab" aria-selected={submissionTab === tab.id} onClick={() => setSubmissionTab(tab.id)} className={`rounded-lg border px-3 py-2 text-sm font-medium ${submissionTab === tab.id ? 'border-blue-900 bg-blue-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+                        {tab.label} <span className="ml-1 text-xs">{tab.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <label className="relative block w-full sm:max-w-xs">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input type="search" value={submissionSearch} onChange={(event) => setSubmissionSearch(event.target.value)} placeholder="Search name or USN" aria-label="Search submissions by name or USN" className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                  </label>
+                </div>
+
+                <div role="tabpanel" className="mt-4 space-y-3">
+                  {loadingSubmissions ? (
+                    <div role="status" aria-live="polite" className="rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">Loading submissions...</div>
+                  ) : submissionTab === 'SUBMITTED' ? (
+                    visibleSubmissions.length === 0 ? (
+                      <p className="rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">
+                        {submissionData.submittedCount === 0 && !submissionSearch ? 'No submissions yet.' : 'No submissions match your search.'}
+                      </p>
+                    ) : visibleSubmissions.map((submission) => (
+                      <article key={submission.studentId} className="rounded-lg border border-slate-200 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-slate-900">{submission.name}</h3>
+                            <p className="mt-0.5 text-xs text-slate-500">{submission.usn} · Submitted {submission.submittedAt ? new Date(submission.submittedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'date unavailable'}</p>
+                          </div>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${submission.status === 'LATE' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{submission.status === 'LATE' ? 'Late' : 'On time'}</span>
+                        </div>
+                        <div className="mt-3 space-y-1 text-sm text-slate-700">
+                          {submission.text && <p className="whitespace-pre-wrap break-words">{submission.text}</p>}
+                          {submission.fileName && <p className="font-medium">File: {submission.fileName}</p>}
+                          {!submission.text && !submission.fileName && <p className="text-slate-500">No submission text or file provided.</p>}
+                        </div>
+                      </article>
+                    ))
+                  ) : visibleNotSubmitted.length === 0 ? (
+                    <p className="rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">
+                      {submissionData.notSubmitted.length === 0 && !submissionSearch ? 'All students have submitted.' : 'No students match your search.'}
+                    </p>
+                  ) : visibleNotSubmitted.map((student) => (
+                    <div key={student.studentId} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3">
+                      <p className="text-sm font-semibold text-slate-900">{student.name}</p>
+                      <p className="text-xs text-slate-500">{student.usn}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {loadingSubmissions && !submissionData && (
+              <div role="status" aria-live="polite" className="mt-5 rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">Loading submissions...</div>
+            )}
           </section>
         </div>
       )}

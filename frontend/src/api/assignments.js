@@ -1,9 +1,44 @@
 import { ASSIGNMENTS, SUBJECTS, USERS } from '../mock/db';
 import { getCurrentUser } from './auth';
-import { endOfDayLocal, isBeforeToday, todayISO } from '../utils/dates';
+import { endOfDayLocal, isBeforeToday } from '../utils/dates';
 
 const delay = (ms = 180) => new Promise((resolve) => setTimeout(resolve, ms));
 const studentSubmissions = new Map();
+
+const getEnrolledOfferingIds = (currentUser) => (
+  USERS.find((user) => user.id === currentUser.id)?.enrolledOfferingIds
+  || currentUser.enrolledOfferingIds
+  || []
+);
+
+const getAssignmentStudents = (assignment) => USERS.filter((user) => (
+  user.role === 'STUDENT'
+  && user.enrolledOfferingIds?.includes(assignment.offeringId)
+  && (!assignment.section || user.section === assignment.section)
+  && (!assignment.department || user.department === assignment.department)
+));
+
+const getSeededSubmission = (assignment, student) => {
+  const status = student.id === 'stu-1'
+    ? assignment.statusForAnanya
+    : assignment.statusForRahul;
+  if (!['SUBMITTED', 'LATE'].includes(status)) return null;
+
+  const submittedAt = endOfDayLocal(assignment.dueDate);
+  if (status === 'LATE') submittedAt.setDate(submittedAt.getDate() + 1);
+  submittedAt.setHours(12, 0, 0, 0);
+  return {
+    status,
+    submittedAt: submittedAt.toISOString(),
+    text: `Sample submission for ${assignment.title}`,
+    fileName: ''
+  };
+};
+
+const getSubmission = (assignment, student) => (
+  studentSubmissions.get(student.id)?.[assignment.id]
+  || getSeededSubmission(assignment, student)
+);
 
 export const resetAssignmentSubmissions = () => {
   studentSubmissions.clear();
@@ -19,18 +54,19 @@ export const getMyAssignments = async () => {
   const isAnanya = currentUser.id === 'stu-1' || currentUser.email === 'student1@demo.edu';
   const isRahul = currentUser.id === 'stu-2' || currentUser.email === 'student2@demo.edu';
   const submissions = studentSubmissions.get(currentUser.id) || {};
+  const enrolledOfferingIds = getEnrolledOfferingIds(currentUser);
 
-  const today = todayISO();
   const processed = ASSIGNMENTS.filter((asg) => (
-    !asg.section || (asg.section === currentUser.section && asg.department === currentUser.department)
+    enrolledOfferingIds.includes(asg.offeringId)
+    && (!asg.section || (asg.section === currentUser.section && asg.department === currentUser.department))
   )).map((asg) => {
     let status = 'PENDING';
     if (isAnanya) {
-      status = asg.statusForAnanya || (asg.dueDate < today ? 'OVERDUE' : 'PENDING');
+      status = asg.statusForAnanya || (isBeforeToday(asg.dueDate) ? 'OVERDUE' : 'PENDING');
     } else if (isRahul) {
-      status = asg.statusForRahul || (asg.dueDate < today ? 'OVERDUE' : 'PENDING');
+      status = asg.statusForRahul || (isBeforeToday(asg.dueDate) ? 'OVERDUE' : 'PENDING');
     } else {
-      status = asg.statusForRahul || (asg.dueDate < today ? 'OVERDUE' : 'PENDING');
+      status = asg.statusForRahul || (isBeforeToday(asg.dueDate) ? 'OVERDUE' : 'PENDING');
     }
 
     const submission = submissions[asg.id];
@@ -46,7 +82,8 @@ export const getMyAssignments = async () => {
       facultyName: asg.facultyName,
       status: submission?.status || status,
       submissionText: submission?.text || '',
-      fileName: submission?.fileName || ''
+      fileName: submission?.fileName || '',
+      submittedAt: submission?.submittedAt || null
     };
   });
 
@@ -72,6 +109,9 @@ export const submitAssignment = async (assignmentId, { text, fileName } = {}) =>
 
   const assignment = ASSIGNMENTS.find((item) => item.id === assignmentId);
   if (!assignment) throw new Error('Assignment not found.');
+  if (!getEnrolledOfferingIds(currentUser).includes(assignment.offeringId)) {
+    throw new Error('You are not enrolled in this offering.');
+  }
 
   if (!(text || '').trim() && !(fileName || '').trim()) {
     throw new Error('Add submission text or a file name before submitting.');
@@ -81,12 +121,12 @@ export const submitAssignment = async (assignmentId, { text, fileName } = {}) =>
   const existing = submissions[assignmentId];
   if (existing) throw new Error('This assignment has already been submitted.');
 
-  const today = todayISO();
-  const status = assignment.dueDate < today ? 'LATE' : 'SUBMITTED';
+  const status = isBeforeToday(assignment.dueDate) ? 'LATE' : 'SUBMITTED';
   submissions[assignmentId] = {
     status,
     text: (text || '').trim(),
-    fileName: (fileName || '').trim()
+    fileName: (fileName || '').trim(),
+    submittedAt: new Date().toISOString()
   };
   studentSubmissions.set(currentUser.id, submissions);
 
@@ -101,22 +141,63 @@ export const getFacultyAssignments = async () => {
   }
 
   const createdByMe = ASSIGNMENTS
-    .filter((asg) => asg.facultyId === currentUser.id)
+    .filter((asg) => SUBJECTS.some((subject) => (
+      subject.id === asg.offeringId && subject.facultyId === currentUser.id
+    )))
     .map((assignment) => {
-      const students = USERS.filter((user) => (
-        user.role === 'STUDENT' && user.department === currentUser.department
-        && (!assignment.section || user.section === assignment.section)
-      ));
-      const submittedCount = students.filter((student) => {
-        if (student.id === 'stu-1') return ['SUBMITTED', 'LATE'].includes(assignment.statusForAnanya);
-        return ['SUBMITTED', 'LATE'].includes(assignment.statusForRahul);
-      }).length;
+      const students = getAssignmentStudents(assignment);
+      const submittedCount = students.filter((student) => getSubmission(assignment, student)).length;
       return { ...assignment, submittedCount, totalCount: students.length };
     });
 
   return {
     assignments: createdByMe,
     totalCreated: createdByMe.length
+  };
+};
+
+export const getAssignmentSubmissions = async (assignmentId) => {
+  await delay();
+  const currentUser = getCurrentUser();
+  if (!currentUser || currentUser.role !== 'FACULTY') {
+    throw new Error('Unauthorized: Faculty session required.');
+  }
+
+  const assignment = ASSIGNMENTS.find((item) => item.id === assignmentId);
+  if (!assignment) throw new Error('Assignment not found.');
+  const offering = SUBJECTS.find((item) => item.id === assignment.offeringId);
+  if (!offering || offering.facultyId !== currentUser.id) {
+    throw new Error('You can only view submissions for assignments of your own offerings.');
+  }
+
+  const students = getAssignmentStudents(assignment);
+  const submissions = [];
+  const notSubmitted = [];
+  students.forEach((student) => {
+    const submission = getSubmission(assignment, student);
+    if (submission) {
+      submissions.push({
+        studentId: student.id,
+        name: student.name,
+        usn: student.usn,
+        submittedAt: submission.submittedAt,
+        status: submission.status,
+        text: submission.text,
+        fileName: submission.fileName
+      });
+    } else {
+      notSubmitted.push({ studentId: student.id, name: student.name, usn: student.usn });
+    }
+  });
+
+  return {
+    assignmentId,
+    submittedCount: submissions.length,
+    totalCount: students.length,
+    onTimeCount: submissions.filter((submission) => submission.status !== 'LATE').length,
+    lateCount: submissions.filter((submission) => submission.status === 'LATE').length,
+    submissions,
+    notSubmitted
   };
 };
 
@@ -148,6 +229,7 @@ export const createFacultyAssignment = async ({ subjectId, title, description, d
     description: (description || '').trim(),
     dueDate: deadline,
     totalMarks: 0,
+    offeringId: subject.id,
     facultyId: currentUser.id,
     facultyName: currentUser.name,
     department: currentUser.department,

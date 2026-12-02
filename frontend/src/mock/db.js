@@ -1,3 +1,5 @@
+import { endOfDayLocal, todayISO } from '../utils/dates';
+
 /**
  * Mock Database for AI University Copilot
  * Department: ISE | Semester: 5 | Section: A
@@ -6,9 +8,9 @@
 
 // Helper to generate dynamic dates relative to today
 const getRelativeDate = (offsetDays) => {
-  const d = new Date();
+  const d = endOfDayLocal(todayISO());
   d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().split('T')[0];
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 export const SUBJECTS = [
@@ -19,6 +21,8 @@ export const SUBJECTS = [
   { id: 'sub-mp', code: '21ISP55', name: 'Mini Project in ISE', shortName: 'Mini Project', facultyId: 'fac-1', credits: 2 }
 ];
 
+const ISE_OFFERING_IDS = SUBJECTS.map(({ id }) => id);
+
 export const USERS = [
   // Students (10 students)
   {
@@ -27,6 +31,7 @@ export const USERS = [
     email: 'student1@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS101',
     department: 'ISE',
     semester: 5,
@@ -40,6 +45,7 @@ export const USERS = [
     email: 'student2@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS102',
     department: 'ISE',
     semester: 5,
@@ -53,6 +59,7 @@ export const USERS = [
     email: 'student3@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS103',
     department: 'ISE',
     semester: 5,
@@ -66,6 +73,7 @@ export const USERS = [
     email: 'student4@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS104',
     department: 'ISE',
     semester: 5,
@@ -79,6 +87,7 @@ export const USERS = [
     email: 'student5@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS105',
     department: 'ISE',
     semester: 5,
@@ -92,6 +101,7 @@ export const USERS = [
     email: 'student6@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS106',
     department: 'ISE',
     semester: 5,
@@ -105,6 +115,7 @@ export const USERS = [
     email: 'student7@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS107',
     department: 'ISE',
     semester: 5,
@@ -118,6 +129,7 @@ export const USERS = [
     email: 'student8@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS108',
     department: 'ISE',
     semester: 5,
@@ -131,6 +143,7 @@ export const USERS = [
     email: 'student9@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS109',
     department: 'ISE',
     semester: 5,
@@ -144,6 +157,7 @@ export const USERS = [
     email: 'student10@demo.edu',
     password: 'demo123',
     role: 'STUDENT',
+    enrolledOfferingIds: ISE_OFFERING_IDS,
     usn: '4SU24IS110',
     department: 'ISE',
     semester: 5,
@@ -216,51 +230,50 @@ export const ATTENDANCE_LOG = [];
 // Weekly Timetable for ISE 5th Sem Section A (Monday - Saturday)
 export const TIMETABLE = [
   // Monday
-  { id: 'tt-mon-1', day: 'Monday', time: '09:00 - 10:00', slot: 1, subject: 'Database Management Systems', code: '21IS51', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-mon-2', day: 'Monday', time: '10:00 - 11:00', slot: 2, subject: 'Computer Networks', code: '21IS52', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-mon-3', day: 'Monday', time: '11:15 - 12:15', slot: 3, subject: 'Software Engineering', code: '21IS53', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-mon-4', day: 'Monday', time: '12:15 - 01:15', slot: 4, subject: 'Automata Theory & Computability', code: '21IS54', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-mon-5', day: 'Monday', time: '02:00 - 04:00', slot: 5, subject: 'DBMS Laboratory', code: '21IS51-L', faculty: 'Dr. Meera K', room: 'Database Lab (CS-02)', facultyId: 'fac-1' },
+  { id: 'tt-mon-1', day: 'Monday', time: '09:00 - 10:00', slot: 1, offeringId: 'sub-dbms', room: 'LH-201' },
+  { id: 'tt-mon-2', day: 'Monday', time: '10:00 - 11:00', slot: 2, offeringId: 'sub-cn', room: 'LH-201' },
+  { id: 'tt-mon-3', day: 'Monday', time: '11:15 - 12:15', slot: 3, offeringId: 'sub-se', room: 'LH-201' },
+  { id: 'tt-mon-4', day: 'Monday', time: '12:15 - 01:15', slot: 4, offeringId: 'sub-at', room: 'LH-201' },
+  { id: 'tt-mon-5', day: 'Monday', time: '02:00 - 04:00', slot: 5, offeringId: 'sub-dbms', room: 'Database Lab (CS-02)' },
 
   // Tuesday
-  { id: 'tt-tue-1', day: 'Tuesday', time: '09:00 - 10:00', slot: 1, subject: 'Computer Networks', code: '21IS52', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-tue-2', day: 'Tuesday', time: '10:00 - 11:00', slot: 2, subject: 'Software Engineering', code: '21IS53', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-tue-3', day: 'Tuesday', time: '11:15 - 12:15', slot: 3, subject: 'Database Management Systems', code: '21IS51', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-tue-4', day: 'Tuesday', time: '12:15 - 01:15', slot: 4, subject: 'Automata Theory & Computability', code: '21IS54', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-tue-5', day: 'Tuesday', time: '02:00 - 04:00', slot: 5, subject: 'Computer Networks Lab', code: '21IS52-L', faculty: 'Prof. Suresh B', room: 'Networks Lab (CS-04)', facultyId: 'fac-2' },
+  { id: 'tt-tue-1', day: 'Tuesday', time: '09:00 - 10:00', slot: 1, offeringId: 'sub-cn', room: 'LH-201' },
+  { id: 'tt-tue-2', day: 'Tuesday', time: '10:00 - 11:00', slot: 2, offeringId: 'sub-se', room: 'LH-201' },
+  { id: 'tt-tue-3', day: 'Tuesday', time: '11:15 - 12:15', slot: 3, offeringId: 'sub-dbms', room: 'LH-201' },
+  { id: 'tt-tue-4', day: 'Tuesday', time: '12:15 - 01:15', slot: 4, offeringId: 'sub-at', room: 'LH-201' },
+  { id: 'tt-tue-5', day: 'Tuesday', time: '02:00 - 04:00', slot: 5, offeringId: 'sub-cn', room: 'Networks Lab (CS-04)' },
 
   // Wednesday
-  { id: 'tt-wed-1', day: 'Wednesday', time: '09:00 - 10:00', slot: 1, subject: 'Automata Theory & Computability', code: '21IS54', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-wed-2', day: 'Wednesday', time: '10:00 - 11:00', slot: 2, subject: 'Database Management Systems', code: '21IS51', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-wed-3', day: 'Wednesday', time: '11:15 - 12:15', slot: 3, subject: 'Software Engineering', code: '21IS53', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-wed-4', day: 'Wednesday', time: '12:15 - 01:15', slot: 4, subject: 'Computer Networks', code: '21IS52', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-wed-5', day: 'Wednesday', time: '02:00 - 04:00', slot: 5, subject: 'Mini Project Mentoring Session', code: '21ISP55', faculty: 'Dr. Meera K', room: 'Project Lab (ISE-01)', facultyId: 'fac-1' },
+  { id: 'tt-wed-1', day: 'Wednesday', time: '09:00 - 10:00', slot: 1, offeringId: 'sub-at', room: 'LH-201' },
+  { id: 'tt-wed-2', day: 'Wednesday', time: '10:00 - 11:00', slot: 2, offeringId: 'sub-dbms', room: 'LH-201' },
+  { id: 'tt-wed-3', day: 'Wednesday', time: '11:15 - 12:15', slot: 3, offeringId: 'sub-se', room: 'LH-201' },
+  { id: 'tt-wed-4', day: 'Wednesday', time: '12:15 - 01:15', slot: 4, offeringId: 'sub-cn', room: 'LH-201' },
+  { id: 'tt-wed-5', day: 'Wednesday', time: '02:00 - 04:00', slot: 5, offeringId: 'sub-mp', room: 'Project Lab (ISE-01)' },
 
   // Thursday
-  { id: 'tt-thu-1', day: 'Thursday', time: '09:00 - 10:00', slot: 1, subject: 'Software Engineering', code: '21IS53', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-thu-2', day: 'Thursday', time: '10:00 - 11:00', slot: 2, subject: 'Computer Networks', code: '21IS52', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-thu-3', day: 'Thursday', time: '11:15 - 12:15', slot: 3, subject: 'Database Management Systems', code: '21IS51', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-thu-4', day: 'Thursday', time: '12:15 - 01:15', slot: 4, subject: 'Automata Theory & Computability', code: '21IS54', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-thu-5', day: 'Thursday', time: '02:00 - 04:00', slot: 5, subject: 'Self-Study & Tutorial', code: 'TUT', faculty: 'Dr. Meera K / Prof. Suresh B', room: 'LH-201', facultyId: 'fac-1' },
+  { id: 'tt-thu-1', day: 'Thursday', time: '09:00 - 10:00', slot: 1, offeringId: 'sub-se', room: 'LH-201' },
+  { id: 'tt-thu-2', day: 'Thursday', time: '10:00 - 11:00', slot: 2, offeringId: 'sub-cn', room: 'LH-201' },
+  { id: 'tt-thu-3', day: 'Thursday', time: '11:15 - 12:15', slot: 3, offeringId: 'sub-dbms', room: 'LH-201' },
+  { id: 'tt-thu-4', day: 'Thursday', time: '12:15 - 01:15', slot: 4, offeringId: 'sub-at', room: 'LH-201' },
 
   // Friday
-  { id: 'tt-fri-1', day: 'Friday', time: '09:00 - 10:00', slot: 1, subject: 'Database Management Systems', code: '21IS51', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-fri-2', day: 'Friday', time: '10:00 - 11:00', slot: 2, subject: 'Automata Theory & Computability', code: '21IS54', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-fri-3', day: 'Friday', time: '11:15 - 12:15', slot: 3, subject: 'Computer Networks', code: '21IS52', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-fri-4', day: 'Friday', time: '12:15 - 01:15', slot: 4, subject: 'Software Engineering', code: '21IS53', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-fri-5', day: 'Friday', time: '02:00 - 04:00', slot: 5, subject: 'Mini Project Coding Lab', code: '21ISP55', faculty: 'Dr. Meera K', room: 'Project Lab (ISE-01)', facultyId: 'fac-1' },
+  { id: 'tt-fri-1', day: 'Friday', time: '09:00 - 10:00', slot: 1, offeringId: 'sub-dbms', room: 'LH-201' },
+  { id: 'tt-fri-2', day: 'Friday', time: '10:00 - 11:00', slot: 2, offeringId: 'sub-at', room: 'LH-201' },
+  { id: 'tt-fri-3', day: 'Friday', time: '11:15 - 12:15', slot: 3, offeringId: 'sub-cn', room: 'LH-201' },
+  { id: 'tt-fri-4', day: 'Friday', time: '12:15 - 01:15', slot: 4, offeringId: 'sub-se', room: 'LH-201' },
+  { id: 'tt-fri-5', day: 'Friday', time: '02:00 - 04:00', slot: 5, offeringId: 'sub-mp', room: 'Project Lab (ISE-01)' },
 
   // Saturday
-  { id: 'tt-sat-1', day: 'Saturday', time: '09:00 - 10:00', slot: 1, subject: 'Computer Networks Remedial / Quiz', code: '21IS52', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-sat-2', day: 'Saturday', time: '10:00 - 11:00', slot: 2, subject: 'DBMS Case Study Discussion', code: '21IS51', faculty: 'Dr. Meera K', room: 'LH-201', facultyId: 'fac-1' },
-  { id: 'tt-sat-3', day: 'Saturday', time: '11:15 - 12:15', slot: 3, subject: 'Automata Problem Solving', code: '21IS54', faculty: 'Prof. Suresh B', room: 'LH-201', facultyId: 'fac-2' },
-  { id: 'tt-sat-4', day: 'Saturday', time: '12:15 - 01:15', slot: 4, subject: 'Technical Seminar & Association Hour', code: 'SEM', faculty: 'Dr. Meera K', room: 'ISE Seminar Hall', facultyId: 'fac-1' }
+  { id: 'tt-sat-1', day: 'Saturday', time: '09:00 - 10:00', slot: 1, offeringId: 'sub-cn', room: 'LH-201' },
+  { id: 'tt-sat-2', day: 'Saturday', time: '10:00 - 11:00', slot: 2, offeringId: 'sub-dbms', room: 'LH-201' },
+  { id: 'tt-sat-3', day: 'Saturday', time: '11:15 - 12:15', slot: 3, offeringId: 'sub-at', room: 'LH-201' }
 ];
 
 // Assignments (Mix of Pending, Submitted, and 1 Overdue relative to current date)
 export const ASSIGNMENTS = [
   {
     id: 'asg-1',
+    offeringId: 'sub-dbms',
     subject: 'Database Management Systems',
     code: '21IS51',
     title: 'ER Modeling and Complex SQL Queries',
@@ -274,6 +287,7 @@ export const ASSIGNMENTS = [
   },
   {
     id: 'asg-2',
+    offeringId: 'sub-dbms',
     subject: 'Database Management Systems',
     code: '21IS51',
     title: 'Normalization (1NF to BCNF) Case Study',
@@ -287,6 +301,7 @@ export const ASSIGNMENTS = [
   },
   {
     id: 'asg-3',
+    offeringId: 'sub-cn',
     subject: 'Computer Networks',
     code: '21IS52',
     title: 'Socket Programming & Subnetting Problem Set',
@@ -300,6 +315,7 @@ export const ASSIGNMENTS = [
   },
   {
     id: 'asg-4',
+    offeringId: 'sub-cn',
     subject: 'Computer Networks',
     code: '21IS52',
     title: 'Wireshark Packet Analysis Lab Report',
@@ -313,6 +329,7 @@ export const ASSIGNMENTS = [
   },
   {
     id: 'asg-5',
+    offeringId: 'sub-se',
     subject: 'Software Engineering',
     code: '21IS53',
     title: 'SRS Document for AI Campus Platform',
@@ -326,6 +343,7 @@ export const ASSIGNMENTS = [
   },
   {
     id: 'asg-6',
+    offeringId: 'sub-se',
     subject: 'Software Engineering',
     code: '21IS53',
     title: 'Agile Sprint Planning & User Story Mapping',
@@ -339,6 +357,7 @@ export const ASSIGNMENTS = [
   },
   {
     id: 'asg-7',
+    offeringId: 'sub-at',
     subject: 'Automata Theory & Computability',
     code: '21IS54',
     title: 'DFA, NFA and Regular Expressions Assignment',
@@ -352,6 +371,7 @@ export const ASSIGNMENTS = [
   },
   {
     id: 'asg-8',
+    offeringId: 'sub-mp',
     subject: 'Mini Project in ISE',
     code: '21ISP55',
     title: 'Phase 1 Architecture & API Specifications',

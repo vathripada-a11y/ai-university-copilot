@@ -1,11 +1,12 @@
 import { SUBJECTS, TIMETABLE, USERS } from '../mock/db';
 import { getCurrentUser } from './auth';
+import { endOfDayLocal, todayISO } from '../utils/dates';
 
 const delay = (ms = 160) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const getDayName = () => {
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const today = days[new Date().getDay()];
+  const today = days[endOfDayLocal(todayISO()).getDay()];
   // For demo realism on weekends, fallback to Monday if today is Sunday
   return today === 'Sunday' ? 'Monday' : today;
 };
@@ -43,13 +44,13 @@ const toMinutes = (time) => {
   return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
 };
 
-const validateAdminSlot = ({ day, subjectId, facultyId, room, startTime, endTime }, ignoredId) => {
+const validateAdminSlot = ({ day, subjectId, room, startTime, endTime }, ignoredId) => {
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   if (!days.includes(day)) throw new Error('Choose a valid timetable day.');
   const subject = SUBJECTS.find((item) => item.id === subjectId);
-  if (!subject) throw new Error('Choose a valid subject.');
-  const faculty = USERS.find((item) => item.id === facultyId && item.role === 'FACULTY');
-  if (!faculty) throw new Error('Choose a valid faculty member.');
+  if (!subject) throw new Error('Choose a valid offering.');
+  const faculty = USERS.find((item) => item.id === subject.facultyId && item.role === 'FACULTY');
+  if (!faculty) throw new Error('The offering has no assigned faculty member.');
   if (!(room || '').trim()) throw new Error('Room is required.');
 
   const start = toMinutes(startTime);
@@ -64,17 +65,32 @@ const validateAdminSlot = ({ day, subjectId, facultyId, room, startTime, endTime
     const existingStart = toMinutes(times.startTime);
     const existingEnd = toMinutes(times.endTime);
     const overlaps = start < existingEnd && existingStart < end;
-    return overlaps && (slot.facultyId === facultyId || slot.room.toLowerCase() === room.trim().toLowerCase());
+    const slotOffering = SUBJECTS.find((item) => item.id === slot.offeringId);
+    return overlaps && (slotOffering?.facultyId === faculty.id || slot.room.toLowerCase() === room.trim().toLowerCase());
   });
   if (conflict) {
     const times = getSlotTimes(conflict);
-    const reason = conflict.facultyId === facultyId ? 'faculty member' : 'room';
+    const conflictingOffering = SUBJECTS.find((item) => item.id === conflict.offeringId);
+    const reason = conflictingOffering?.facultyId === faculty.id ? 'faculty member' : 'room';
     throw new Error(`This ${reason} already has a slot from ${times.startTime} to ${times.endTime}.`);
   }
-  return { subject, faculty, startTime, endTime };
+  return { subject, startTime, endTime };
 };
 
-const normalizeSlot = (slot) => ({ ...slot, ...getSlotTimes(slot) });
+const normalizeSlot = (slot) => {
+  const subject = SUBJECTS.find((item) => item.id === slot.offeringId);
+  if (!subject) throw new Error(`Timetable slot ${slot.id} references an invalid offering.`);
+  const faculty = USERS.find((item) => item.id === subject.facultyId && item.role === 'FACULTY');
+  if (!faculty) throw new Error(`Offering ${subject.id} has no assigned faculty member.`);
+  return {
+    ...slot,
+    ...getSlotTimes(slot),
+    subject: subject.name,
+    code: subject.code,
+    faculty: faculty.name,
+    facultyId: faculty.id
+  };
+};
 
 export const getAdminTimetable = async () => {
   await delay();
@@ -90,7 +106,7 @@ export const getAdminTimetable = async () => {
 export const createAdminTimetableSlot = async (input) => {
   await delay();
   requireAdmin();
-  const { subject, faculty, startTime, endTime } = validateAdminSlot(input);
+  const { subject, startTime, endTime } = validateAdminSlot(input);
   const slotsForDay = TIMETABLE.filter((slot) => slot.day === input.day);
   const slot = {
     id: `tt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -99,14 +115,11 @@ export const createAdminTimetableSlot = async (input) => {
     startTime,
     endTime,
     slot: slotsForDay.length + 1,
-    subject: subject.name,
-    code: subject.code,
-    faculty: faculty.name,
+    offeringId: subject.id,
     room: input.room.trim(),
-    facultyId: faculty.id
   };
   TIMETABLE.push(slot);
-  return slot;
+  return normalizeSlot(slot);
 };
 
 export const updateAdminTimetableSlot = async (slotId, input) => {
@@ -114,19 +127,16 @@ export const updateAdminTimetableSlot = async (slotId, input) => {
   requireAdmin();
   const existing = TIMETABLE.find((slot) => slot.id === slotId);
   if (!existing) throw new Error('Timetable slot not found.');
-  const { subject, faculty, startTime, endTime } = validateAdminSlot(input, slotId);
+  const { subject, startTime, endTime } = validateAdminSlot(input, slotId);
   Object.assign(existing, {
     day: input.day,
     time: `${startTime} - ${endTime}`,
     startTime,
     endTime,
-    subject: subject.name,
-    code: subject.code,
-    faculty: faculty.name,
+    offeringId: subject.id,
     room: input.room.trim(),
-    facultyId: faculty.id
   });
-  return existing;
+  return normalizeSlot(existing);
 };
 
 export const deleteAdminTimetableSlot = async (slotId) => {
@@ -142,15 +152,19 @@ export const getMyTimetable = async () => {
   const currentUser = getCurrentUser();
   if (!currentUser) throw new Error('Unauthenticated');
 
-  if (currentUser.role === 'STUDENT') {
-    return TIMETABLE;
-  }
-
+  let allowedOfferingIds = null;
   if (currentUser.role === 'FACULTY') {
-    return TIMETABLE.filter((slot) => slot.facultyId === currentUser.id);
+    allowedOfferingIds = new Set(SUBJECTS
+      .filter((subject) => subject.facultyId === currentUser.id)
+      .map((subject) => subject.id));
+  } else if (currentUser.role === 'STUDENT') {
+    const student = USERS.find((user) => user.id === currentUser.id);
+    allowedOfferingIds = new Set(student?.enrolledOfferingIds || currentUser.enrolledOfferingIds || []);
   }
 
-  return TIMETABLE;
+  return TIMETABLE
+    .filter((slot) => !allowedOfferingIds || allowedOfferingIds.has(slot.offeringId))
+    .map(normalizeSlot);
 };
 
 export const getClassesToday = async () => {
@@ -159,11 +173,18 @@ export const getClassesToday = async () => {
   if (!currentUser) throw new Error('Unauthenticated');
 
   const currentDay = getDayName();
-  let daySlots = TIMETABLE.filter((slot) => slot.day === currentDay);
-
+  let allowedOfferingIds = null;
   if (currentUser.role === 'FACULTY') {
-    daySlots = daySlots.filter((slot) => slot.facultyId === currentUser.id);
+    allowedOfferingIds = new Set(SUBJECTS
+      .filter((subject) => subject.facultyId === currentUser.id)
+      .map((subject) => subject.id));
+  } else if (currentUser.role === 'STUDENT') {
+    const student = USERS.find((user) => user.id === currentUser.id);
+    allowedOfferingIds = new Set(student?.enrolledOfferingIds || currentUser.enrolledOfferingIds || []);
   }
+  const daySlots = TIMETABLE
+    .filter((slot) => slot.day === currentDay && (!allowedOfferingIds || allowedOfferingIds.has(slot.offeringId)))
+    .map(normalizeSlot);
 
   return {
     day: currentDay,

@@ -89,13 +89,14 @@ export const getFacultyAttendanceStats = async () => {
   }
 
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const today = days[new Date().getDay()];
+  const today = days[endOfDayLocal(todayISO()).getDay()];
   const todayForSchedule = today === 'Sunday' ? 'Monday' : today;
   const todaySubjects = [...new Set(TIMETABLE
-    .filter((slot) => slot.facultyId === currentUser.id && slot.day === todayForSchedule)
-    .map((slot) => SUBJECTS.find((subject) => (
-      subject.facultyId === currentUser.id && slot.code.startsWith(subject.code)
-    ))?.id)
+    .filter((slot) => (
+      slot.day === todayForSchedule
+      && SUBJECTS.some((subject) => subject.id === slot.offeringId && subject.facultyId === currentUser.id)
+    ))
+    .map((slot) => slot.offeringId)
     .filter(Boolean))];
   const enrolledStudents = getEnrolledStudents(currentUser);
   const todayDate = todayISO();
@@ -104,14 +105,15 @@ export const getFacultyAttendanceStats = async () => {
       entry.subjectId === subjectId && entry.studentId === student.id && entry.date === todayDate
     )))
   )).length;
-  const weekStart = new Date();
+  const weekStart = endOfDayLocal(todayISO());
   weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
   weekStart.setHours(0, 0, 0, 0);
+  const weekStartISO = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
   const ownedSubjectIds = new Set(SUBJECTS
     .filter((subject) => subject.facultyId === currentUser.id)
     .map((subject) => subject.id));
   const weekRecords = ATTENDANCE_LOG.filter((entry) => (
-    ownedSubjectIds.has(entry.subjectId) && new Date(`${entry.date}T00:00:00`) >= weekStart
+    ownedSubjectIds.has(entry.subjectId) && entry.date >= weekStartISO
   ));
   const markedClasses = new Set(weekRecords.map((entry) => `${entry.subjectId}:${entry.date}`));
   const presentCount = weekRecords.filter((entry) => entry.status === 'PRESENT').length;
@@ -150,9 +152,8 @@ export const getFacultyAttendanceRoster = async (subjectId, date = todayISO()) =
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const selectedDate = endOfDayLocal(date);
   const hasClassScheduled = TIMETABLE.some((slot) => (
-    slot.facultyId === currentUser.id
+    slot.offeringId === subject.id
     && slot.day === days[selectedDate.getDay()]
-    && slot.code.startsWith(subject.code)
   ));
 
   return { subject, date, students, hasClassScheduled };
