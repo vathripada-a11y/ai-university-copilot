@@ -3,22 +3,19 @@ import { Check, CheckCheck, X } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import { getFacultyAttendanceRoster, markFacultyAttendance } from '../../api/attendance';
 import { getFacultyOfferings } from '../../api/users';
-
-const getLocalDate = () => {
-  const date = new Date();
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 10);
-};
+import { endOfDayLocal, isAfterToday, todayISO } from '../../utils/dates';
 
 export default function MarkAttendance() {
   const [offerings, setOfferings] = useState([]);
   const [subjectId, setSubjectId] = useState('');
-  const [date, setDate] = useState(getLocalDate);
+  const [date, setDate] = useState(todayISO);
   const [students, setStudents] = useState([]);
+  const [hasClassScheduled, setHasClassScheduled] = useState(null);
   const [loadingOfferings, setLoadingOfferings] = useState(true);
   const [loadingRoster, setLoadingRoster] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [dateError, setDateError] = useState('');
   const [toast, setToast] = useState('');
   const [toastIsError, setToastIsError] = useState(false);
 
@@ -42,14 +39,19 @@ export default function MarkAttendance() {
   useEffect(() => {
     if (!subjectId || !date) {
       setStudents([]);
+      setHasClassScheduled(null);
       return undefined;
     }
     let active = true;
     setLoadingRoster(true);
+    setHasClassScheduled(null);
     setError('');
     getFacultyAttendanceRoster(subjectId, date)
-      .then(({ students: roster }) => {
-        if (active) setStudents(roster);
+      .then((roster) => {
+        if (active) {
+          setStudents(roster.students);
+          setHasClassScheduled(roster.hasClassScheduled);
+        }
       })
       .catch((err) => {
         if (active) setError(err.message || 'The attendance roster could not be loaded.');
@@ -79,7 +81,25 @@ export default function MarkAttendance() {
   const handleSave = async (event) => {
     event.preventDefault();
     setError('');
+    setDateError('');
     try {
+      if (!date) {
+        throw new Error('Attendance date is required.');
+      }
+      if (Number.isNaN(endOfDayLocal(date).getTime())) {
+        throw new Error('Choose a valid attendance date.');
+      }
+      if (isAfterToday(date)) {
+        throw new Error('Attendance cannot be marked for a future date');
+      }
+      const earliestDate = endOfDayLocal(todayISO());
+      earliestDate.setHours(0, 0, 0, 0);
+      earliestDate.setDate(earliestDate.getDate() - 60);
+      const selectedDate = endOfDayLocal(date);
+      selectedDate.setHours(0, 0, 0, 0);
+      if (selectedDate < earliestDate) {
+        throw new Error('Attendance can only be marked up to 60 days in the past');
+      }
       if (students.some((student) => !student.status)) {
         throw new Error('Choose present or absent for every student before saving.');
       }
@@ -94,6 +114,14 @@ export default function MarkAttendance() {
       setStudents(updatedRoster);
     } catch (err) {
       setError(err.message || 'Attendance could not be saved.');
+      if ([
+        'Attendance date is required.',
+        'Choose a valid attendance date.',
+        'Attendance cannot be marked for a future date',
+        'Attendance can only be marked up to 60 days in the past'
+      ].includes(err.message)) {
+        setDateError(err.message);
+      }
       setToastIsError(true);
       setToast(err.message || 'Attendance could not be saved.');
     } finally {
@@ -127,7 +155,9 @@ export default function MarkAttendance() {
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Class date
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800 sm:w-48" />
+              <input type="date" value={date} max={todayISO()} onChange={(event) => { setDate(event.target.value); setDateError(''); }} required aria-invalid={Boolean(dateError)} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800 sm:w-48" />
+              {dateError && <p role="alert" className="mt-1 text-xs text-rose-700">{dateError}</p>}
+              {hasClassScheduled === false && <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">No class is scheduled on this day</p>}
             </label>
           </section>
 

@@ -1,5 +1,6 @@
 import { ATTENDANCE, ATTENDANCE_LOG, SUBJECTS, TIMETABLE, USERS } from '../mock/db';
 import { getCurrentUser } from './auth';
+import { endOfDayLocal, isAfterToday, todayISO } from '../utils/dates';
 
 const delay = (ms = 180) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -97,7 +98,7 @@ export const getFacultyAttendanceStats = async () => {
     ))?.id)
     .filter(Boolean))];
   const enrolledStudents = getEnrolledStudents(currentUser);
-  const todayDate = new Date().toISOString().slice(0, 10);
+  const todayDate = todayISO();
   const pendingToMarkCount = todaySubjects.filter((subjectId) => (
     enrolledStudents.some((student) => !ATTENDANCE_LOG.some((entry) => (
       entry.subjectId === subjectId && entry.studentId === student.id && entry.date === todayDate
@@ -124,7 +125,7 @@ export const getFacultyAttendanceStats = async () => {
   };
 };
 
-export const getFacultyAttendanceRoster = async (subjectId, date = new Date().toISOString().slice(0, 10)) => {
+export const getFacultyAttendanceRoster = async (subjectId, date = todayISO()) => {
   await delay();
   const currentUser = getCurrentUser();
   if (!currentUser || currentUser.role !== 'FACULTY') {
@@ -146,7 +147,15 @@ export const getFacultyAttendanceRoster = async (subjectId, date = new Date().to
       status: attendanceByStudent.get(student.id) || ''
     }));
 
-  return { subject, date, students };
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const selectedDate = endOfDayLocal(date);
+  const hasClassScheduled = TIMETABLE.some((slot) => (
+    slot.facultyId === currentUser.id
+    && slot.day === days[selectedDate.getDay()]
+    && slot.code.startsWith(subject.code)
+  ));
+
+  return { subject, date, students, hasClassScheduled };
 };
 
 export const markFacultyAttendance = async (subjectId, date, entries) => {
@@ -158,10 +167,17 @@ export const markFacultyAttendance = async (subjectId, date, entries) => {
 
   const subject = getFacultySubject(subjectId, currentUser.id);
   if (!subject) throw new Error('You are not assigned to this course.');
-  const parsedDate = new Date(`${date}T00:00:00`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+  if (!date) throw new Error('Attendance date is required.');
+  const parsedDate = endOfDayLocal(date);
+  if (Number.isNaN(parsedDate.getTime())) {
     throw new Error('Choose a valid attendance date.');
   }
+  if (isAfterToday(date)) throw new Error('Attendance cannot be marked for a future date');
+  const earliestDate = endOfDayLocal(todayISO());
+  earliestDate.setHours(0, 0, 0, 0);
+  earliestDate.setDate(earliestDate.getDate() - 60);
+  parsedDate.setHours(0, 0, 0, 0);
+  if (parsedDate < earliestDate) throw new Error('Attendance can only be marked up to 60 days in the past');
   const roster = getEnrolledStudents(currentUser);
   if (!Array.isArray(entries) || entries.length !== roster.length || entries.length === 0) {
     throw new Error('Attendance roster is empty.');

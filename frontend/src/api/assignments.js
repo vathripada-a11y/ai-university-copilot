@@ -1,5 +1,6 @@
 import { ASSIGNMENTS, SUBJECTS, USERS } from '../mock/db';
 import { getCurrentUser } from './auth';
+import { endOfDayLocal, isBeforeToday, todayISO } from '../utils/dates';
 
 const delay = (ms = 180) => new Promise((resolve) => setTimeout(resolve, ms));
 const studentSubmissions = new Map();
@@ -19,7 +20,7 @@ export const getMyAssignments = async () => {
   const isRahul = currentUser.id === 'stu-2' || currentUser.email === 'student2@demo.edu';
   const submissions = studentSubmissions.get(currentUser.id) || {};
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const processed = ASSIGNMENTS.filter((asg) => (
     !asg.section || (asg.section === currentUser.section && asg.department === currentUser.department)
   )).map((asg) => {
@@ -80,7 +81,7 @@ export const submitAssignment = async (assignmentId, { text, fileName } = {}) =>
   const existing = submissions[assignmentId];
   if (existing) throw new Error('This assignment has already been submitted.');
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const status = assignment.dueDate < today ? 'LATE' : 'SUBMITTED';
   submissions[assignmentId] = {
     status,
@@ -126,15 +127,17 @@ export const createFacultyAssignment = async ({ subjectId, title, description, d
     throw new Error('Unauthorized: Faculty session required.');
   }
 
+  if (!(subjectId || '').trim()) throw new Error('Offering is required.');
   const subject = SUBJECTS.find((item) => item.id === subjectId && item.facultyId === currentUser.id);
   if (!subject) throw new Error('You are not assigned to this course.');
   if (!(title || '').trim()) throw new Error('Assignment title is required.');
-  const parsedDeadline = new Date(`${deadline}T00:00:00`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline || '') || Number.isNaN(parsedDeadline.getTime()) || parsedDeadline.toISOString().slice(0, 10) !== deadline) {
+  if (!deadline) throw new Error('Deadline is required.');
+  const parsedDeadline = endOfDayLocal(deadline);
+  if (Number.isNaN(parsedDeadline.getTime())) {
     throw new Error('Choose a valid deadline.');
   }
-  if (deadline < new Date().toISOString().slice(0, 10)) {
-    throw new Error('Deadline cannot be in the past.');
+  if (isBeforeToday(deadline)) {
+    throw new Error('Deadline cannot be in the past');
   }
 
   const assignment = {

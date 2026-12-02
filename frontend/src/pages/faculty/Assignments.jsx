@@ -4,6 +4,7 @@ import PageHeader from '../../components/PageHeader';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import { createFacultyAssignment, getFacultyAssignments } from '../../api/assignments';
 import { getFacultyOfferings } from '../../api/users';
+import { endOfDayLocal, isBeforeToday, todayISO } from '../../utils/dates';
 
 const formatDate = (date) => new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
   day: 'numeric',
@@ -19,7 +20,7 @@ export default function FacultyAssignments() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [toast, setToast] = useState('');
   const [toastIsError, setToastIsError] = useState(false);
   const createDialogRef = useDialogFocus(showCreate, () => {
@@ -57,14 +58,21 @@ export default function FacultyAssignments() {
 
   const openCreate = () => {
     setForm({ subjectId: offerings[0]?.id || '', title: '', description: '', deadline: '' });
-    setFormError('');
+    setFieldErrors({});
     setShowCreate(true);
   };
 
   const handleCreate = async (event) => {
     event.preventDefault();
+    const errors = {};
+    if (!form.subjectId) errors.subjectId = 'Offering is required.';
+    if (!form.title.trim()) errors.title = 'Assignment title is required.';
+    if (!form.deadline) errors.deadline = 'Deadline is required.';
+    else if (Number.isNaN(endOfDayLocal(form.deadline).getTime())) errors.deadline = 'Choose a valid deadline.';
+    else if (isBeforeToday(form.deadline)) errors.deadline = 'Deadline cannot be in the past';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
     setSaving(true);
-    setFormError('');
     try {
       await createFacultyAssignment(form);
       const { assignments: updatedAssignments } = await getFacultyAssignments();
@@ -73,7 +81,6 @@ export default function FacultyAssignments() {
       setToastIsError(false);
       setToast('Assignment created successfully.');
     } catch (err) {
-      setFormError(err.message || 'The assignment could not be created.');
       setToastIsError(true);
       setToast(err.message || 'The assignment could not be created.');
     } finally {
@@ -130,22 +137,24 @@ export default function FacultyAssignments() {
               </div>
               <button type="button" onClick={() => setShowCreate(false)} disabled={saving} aria-label="Close create assignment dialog" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="h-5 w-5" /></button>
             </div>
-            <form onSubmit={handleCreate} className="mt-5 space-y-4">
+            <form noValidate onSubmit={handleCreate} className="mt-5 space-y-4">
               <label className="block text-sm font-medium text-slate-700">Offering
-                <select data-dialog-autofocus required value={form.subjectId} onChange={(event) => setForm({ ...form, subjectId: event.target.value })} className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800">
+                <select data-dialog-autofocus required value={form.subjectId} onChange={(event) => { setForm({ ...form, subjectId: event.target.value }); setFieldErrors((current) => ({ ...current, subjectId: '' })); }} className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800">
                   {offerings.map((offering) => <option key={offering.id} value={offering.id}>{offering.name} · {offering.code}</option>)}
                 </select>
+                {fieldErrors.subjectId && <span role="alert" className="mt-1 block text-xs text-rose-700">{fieldErrors.subjectId}</span>}
               </label>
               <label className="block text-sm font-medium text-slate-700">Title
-                <input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                <input required value={form.title} onChange={(event) => { setForm({ ...form, title: event.target.value }); setFieldErrors((current) => ({ ...current, title: '' })); }} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                {fieldErrors.title && <span role="alert" className="mt-1 block text-xs text-rose-700">{fieldErrors.title}</span>}
               </label>
               <label className="block text-sm font-medium text-slate-700">Description
                 <textarea rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-1.5 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
               </label>
               <label className="block text-sm font-medium text-slate-700">Deadline
-                <input type="date" required min={new Date().toISOString().slice(0, 10)} value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                <input type="date" required min={todayISO()} value={form.deadline} onChange={(event) => { setForm({ ...form, deadline: event.target.value }); setFieldErrors((current) => ({ ...current, deadline: '' })); }} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                {fieldErrors.deadline && <span role="alert" className="mt-1 block text-xs text-rose-700">{fieldErrors.deadline}</span>}
               </label>
-              {formError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{formError}</p>}
               <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                 <button type="button" onClick={() => setShowCreate(false)} disabled={saving} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
                 <button type="submit" disabled={saving || offerings.length === 0} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">{saving ? 'Creating...' : 'Create assignment'}</button>
