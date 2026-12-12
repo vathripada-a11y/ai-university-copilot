@@ -50,7 +50,7 @@ export default function StudentAttendance() {
   const subjects = attendance?.subjects || [];
   const filteredSubjects = selectedSubject === 'all'
     ? subjects
-    : subjects.filter((subject) => subject.subjectId === selectedSubject);
+    : subjects.filter((subject) => String(subject.subjectId) === String(selectedSubject));
   const columns = [
     {
       header: 'Subject',

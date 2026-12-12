@@ -1,29 +1,14 @@
-import { USERS } from '../mock/db';
-
-const delay = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
+import { post } from './http';
 
 export const loginApi = async (email, password) => {
-  await delay(200);
-
-  const normalizedEmail = (email || '').trim().toLowerCase();
-  const user = USERS.find((u) => u.email.toLowerCase() === normalizedEmail);
-
-  if (user && user.isActive === false) {
-    throw new Error('Account deactivated');
-  }
-
-  if (!user || user.password !== password) {
-    throw new Error('Invalid email or password');
-  }
-
-  // Clone user without password
-  const { password: _, ...safeUser } = user;
-  sessionStorage.setItem('campus_user', JSON.stringify(safeUser));
-  return safeUser;
+  const { token, user } = await post('/api/auth/login', { email, password });
+  sessionStorage.setItem('campus_token', token);
+  sessionStorage.setItem('campus_user', JSON.stringify(user));
+  return user;
 };
 
 export const logoutApi = async () => {
-  await delay(100);
+  sessionStorage.removeItem('campus_token');
   sessionStorage.removeItem('campus_user');
   return { success: true };
 };

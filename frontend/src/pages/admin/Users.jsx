@@ -88,7 +88,7 @@ export default function Users() {
     setUpdatingId(target.id);
     try {
       await updateAdminUserRole(target.id, role);
-      setUsers((current) => current.map((item) => item.id === target.id ? { ...item, role } : item));
+      setUsers((current) => current.map((item) => String(item.id) === String(target.id) ? { ...item, role } : item));
       setToast(`Role updated for ${target.name}.`);
     } catch (err) {
       setActionError(err.message || 'The user role could not be updated.');
@@ -106,7 +106,7 @@ export default function Users() {
     try {
       await setAdminUserActive(target.id, nextActive);
       setUsers((current) => current.map((item) => (
-        item.id === target.id ? { ...item, isActive: nextActive } : item
+        String(item.id) === String(target.id) ? { ...item, isActive: nextActive } : item
       )));
       setToast(`Account ${nextActive ? 'activated' : 'deactivated'}.`);
     } catch (err) {
@@ -132,7 +132,7 @@ export default function Users() {
         <select
           aria-label={`Role for ${item.name}`}
           value={item.role}
-          disabled={updatingId === item.id}
+          disabled={String(updatingId) === String(item.id)}
           onChange={(event) => handleRoleChange(item, event.target.value)}
           className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800 disabled:opacity-60"
         >
@@ -154,9 +154,9 @@ export default function Users() {
       render: (item) => (
         <button
           type="button"
-          disabled={updatingId === item.id || item.id === currentUser?.id}
+          disabled={String(updatingId) === String(item.id) || String(item.id) === String(currentUser?.id)}
           onClick={() => handleStatusChange(item)}
-          title={item.id === currentUser?.id ? 'You cannot deactivate your own account' : undefined}
+          title={String(item.id) === String(currentUser?.id) ? 'You cannot deactivate your own account' : undefined}
           className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
             item.isActive === false
               ? 'border-emerald-200 text-emerald-800 hover:bg-emerald-50'

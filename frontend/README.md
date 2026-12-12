@@ -1,6 +1,6 @@
 # Campus Copilot Frontend
 
-This folder contains the React/Vite frontend for the AI University Copilot & Intelligent Campus Management Platform demonstration. The application uses seeded in-memory mock data; it does not currently connect to the Spring Boot backend or a real AI service.
+This folder contains the React/Vite frontend for the AI University Copilot & Intelligent Campus Management Platform demonstration. The application calls the Spring Boot backend over HTTP and stores the active session in `sessionStorage`.
 
 ## Prerequisites
 
@@ -58,11 +58,10 @@ The login page also provides quick-login buttons for Ananya Rao, Rahul Shetty, D
 frontend/
   public/                  Static assets
   src/
-    api/                   Mock data-access functions and permission checks
+    api/                   HTTP data-access functions and authentication helpers
     components/            Shared layout, sidebar, topbar, tables, badges, chat, and states
     context/               Login/session context
     hooks/                 Shared dialog focus behavior
-    mock/                  Seed users, subjects, attendance, timetable, assignments, notices
     pages/
       auth/                Login page
       student/             Student dashboard, attendance, timetable, assignments, notices
@@ -78,9 +77,9 @@ frontend/
 
 ## Data and demo behavior
 
-Screens use functions in `src/api/`; those functions access `src/mock/db.js`. Data changes are held in memory and are lost after a full page reload. Login state is stored separately in `sessionStorage`. Admins can use the confirmed Reset demo data action to restore the initial mock records without logging out.
+Screens use functions in `src/api/`; those functions call the Spring Boot backend at `http://localhost:8080` by default. Set `VITE_API_URL` in a local `.env` file to use another backend URL (see `.env.example`). Login state is stored in `sessionStorage`.
 
-The Copilot uses local keyword matching over role-permitted mock data. It makes no external AI or network request. This is a prototype, not a production authentication or data service.
+Copilot questions are sent to `/api/copilot/ask`. If the backend is unavailable, the chat returns a temporary-unavailable response; other API errors are reported to the page.
 
 ## Troubleshooting
 

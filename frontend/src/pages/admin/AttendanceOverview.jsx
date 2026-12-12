@@ -35,7 +35,7 @@ export default function AttendanceOverview() {
   const visibleRows = useMemo(() => {
     const query = search.trim().toLowerCase();
     return rows.filter((row) => (
-      (subjectFilter === 'ALL' || row.subjectId === subjectFilter)
+      (subjectFilter === 'ALL' || String(row.subjectId) === String(subjectFilter))
       && (!shortageOnly || row.percentage < 75)
       && (!query || `${row.studentName} ${row.usn} ${row.subjectName} ${row.code}`.toLowerCase().includes(query))
     ));

@@ -124,6 +124,8 @@ ai-university-copilot/
    - `DB_PASSWORD` (default: `password`)
    - `JWT_SECRET` (default: development secret key)
    - `PORT` (default: `8080`)
+   - `SEED_ENABLED` (default: `true` — loads demo data on first start when the DB is empty; set `false` in production)
+   - `JPA_DDL_AUTO` (default: `update` — tables are created from the entities; use `none` if you load `database/schema.sql` yourself)
 
 3. **Build the application package:**
    ```bash
@@ -150,3 +152,13 @@ ai-university-copilot/
    - **Health Check Endpoint:** `http://localhost:8080/api/health` (Returns `{"status":"ok"}`)
    - **Swagger UI:** `http://localhost:8080/swagger-ui.html`
    - **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+
+6. **Demo accounts (created by the seeder, password `demo123` for all):**
+   - Student: `student1@demo.edu` (Ananya — has a DBMS attendance shortage), `student2@demo.edu` … `student10@demo.edu`
+   - Faculty: `faculty1@demo.edu` (Dr. Meera K), `faculty2@demo.edu` (Prof. Suresh B)
+   - Admin: `admin@demo.edu`
+
+7. **Run the backend tests** (in-memory H2, no MySQL needed):
+   ```bash
+   mvn test
+   ```

@@ -70,7 +70,7 @@ export default function MarkAttendance() {
 
   const updateStudent = (studentId, status) => {
     setStudents((current) => current.map((student) => (
-      student.id === studentId ? { ...student, status } : student
+      String(student.id) === String(studentId) ? { ...student, status } : student
     )));
   };
 

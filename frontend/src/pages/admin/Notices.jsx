@@ -88,7 +88,7 @@ export default function Notices() {
     setActionError('');
     try {
       await deleteAdminNotice(notice.id);
-      setNotices((current) => current.filter((item) => item.id !== notice.id));
+      setNotices((current) => current.filter((item) => String(item.id) !== String(notice.id)));
       setToast('Notice deleted.');
     } catch (err) {
       setActionError(err.message || 'The notice could not be deleted.');
