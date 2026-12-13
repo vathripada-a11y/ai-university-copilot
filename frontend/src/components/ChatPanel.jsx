@@ -93,7 +93,7 @@ export default function ChatPanel() {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-900 text-white"><Bot className="h-5 w-5" /></span>
           <div className="min-w-0">
             <h1 className="text-base font-bold text-slate-900">Campus Copilot</h1>
-            <p className="text-xs text-slate-500">Local demo using data permitted for your {role?.toLowerCase()} account</p>
+            <p className="text-xs text-slate-500">Server answers use only data permitted for your signed-in {role?.toLowerCase()} account</p>
           </div>
         </div>
         {messages.length > 0 && (
@@ -105,7 +105,7 @@ export default function ChatPanel() {
 
       <div className="flex items-center gap-2 border-b border-blue-100 bg-blue-50/70 px-4 py-2.5 text-xs text-blue-900 sm:px-6">
         <Sparkles className="h-4 w-4 shrink-0" />
-        Responses are generated locally from mock campus data. No external AI service is connected.
+        Answers come from the server and use only data permitted for your signed-in account. This rule-based (keyword) assistant is not an AI model.
       </div>
 
       {error && <div role="alert" className="mx-4 mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 sm:mx-6">{error}</div>}

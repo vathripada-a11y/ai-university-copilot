@@ -1,164 +1,135 @@
 # AI University Copilot & Intelligent Campus Management Platform
-**SDMIT Ujire — 5th Semester ISE Mini Project**
 
-## Description
-The **AI University Copilot & Intelligent Campus Management Platform** is a unified, intelligent web platform designed for Shri Dharmasthala Manjunatheshwara Institute of Technology (SDMIT), Ujire. It streamlines campus administration, academic routines, and communication across students, faculty, and administrative staff by integrating modules for attendance management, course timetables, assignment distribution and grading, announcements, and an AI-powered conversational campus copilot.
+SDMIT Ujire — 5th Semester ISE Mini Project
 
----
+## Current implementation
 
-## Tech Stack
+This repository contains a React/Vite frontend and a Spring Boot 3 backend for role-based campus workflows.
 
-- **Frontend:** React 18, Vite, Tailwind CSS, React Router, Lucide React
-- **Backend:** Spring Boot 3.3.x, Java 17, Spring Security, Spring Data JPA, Hibernate, Bean Validation, springdoc-openapi (Swagger UI)
-- **Database:** MySQL 8
-- **Build Tools:** npm (Frontend), Apache Maven (Backend)
+- React 18 + Vite + Tailwind CSS + React Router
+- Fetch-based frontend API client (`frontend/src/api/http.js`)
+- Spring Boot 3.3, Java 17, Spring Security, Spring Data JPA/Hibernate
+- JWT bearer authentication
+- MySQL 8 persistence
+- Bean Validation and springdoc OpenAPI/Swagger
 
----
+The Copilot is a server-side rule-based keyword assistant. It is not an AI/LLM model.
 
-## Folder Overview
+## Folder overview
 
 ```text
 ai-university-copilot/
-├── ROOT/
-│   ├── README.md                 # Project documentation and setup instructions
-│   ├── .gitignore                # Global git ignore configuration
-│   ├── docs/                     # Project documentation (.gitkeep)
-│   └── database/                 # SQL schemas and seed scripts
-│       ├── schema.sql            # MySQL table schemas
-│       └── seed.sql              # Initial development seed data
-│
-├── frontend/                     # React + Vite + Tailwind CSS frontend
-│   ├── index.html                # Entry HTML
-│   ├── package.json              # NPM dependencies and scripts
-│   ├── postcss.config.js         # PostCSS configuration
-│   ├── tailwind.config.js        # Tailwind CSS configuration
-│   ├── vite.config.js            # Vite bundler configuration
+├── README.md
+├── database/
+│   ├── schema.sql
+│   └── seed.sql
+├── docs/
+│   ├── API_CONTRACT.md
+│   ├── FRONTEND_GUIDE.md
+│   ├── FRONTEND_TEST_CASES.md
+│   └── MIGRATIONS.md
+├── frontend/
+│   ├── package.json
 │   └── src/
-│       ├── App.jsx               # Root application component
-│       ├── main.jsx              # React DOM entry point
-│       ├── index.css             # Global styles and Tailwind directives
-│       ├── api/                  # Axios/Fetch API client functions
-│       ├── mock/                 # Mock datasets and stubbed services
-│       ├── context/              # React Context state providers
-│       ├── components/           # Reusable UI component library
-│       ├── routes/               # Application routing and route guards
-│       └── pages/
-│           ├── auth/             # Login, signup, password reset pages
-│           ├── student/          # Student dashboard & self-service views
-│           ├── faculty/          # Faculty grading & attendance views
-│           ├── admin/            # Departmental & campus administration
-│           └── shared/           # Common pages (404, notifications, profiles)
-│
-└── backend/                      # Spring Boot 3 REST API backend
-    ├── pom.xml                   # Maven project object model and dependencies
-    ├── mvnw / mvnw.cmd           # Maven wrapper scripts
+│       ├── App.jsx
+│       ├── main.jsx
+│       ├── api/             # Fetch wrappers and endpoint calls
+│       ├── components/      # Layout, navigation, tables, chat, states
+│       ├── context/         # Auth/session context
+│       ├── hooks/
+│       ├── pages/
+│       │   ├── auth/        # Login
+│       │   ├── student/
+│       │   ├── faculty/
+│       │   └── admin/
+│       ├── routes/
+│       └── utils/
+└── backend/
+    ├── pom.xml
+    ├── mvnw / mvnw.cmd
     └── src/
-        ├── main/
-        │   ├── java/com/sdmit/campuscopilot/
-        │   │   ├── CampusCopilotApplication.java # Spring Boot entrypoint
-        │   │   ├── config/       # Security, CORS, OpenAPI configs
-        │   │   ├── security/     # JWT filters & auth utilities
-        │   │   ├── auth/         # Authentication services & controllers
-        │   │   ├── user/         # Student & faculty user management
-        │   │   ├── attendance/   # Attendance tracking domain
-        │   │   ├── timetable/    # Timetable scheduling domain
-        │   │   ├── assignment/   # Assignment submission & grading
-        │   │   ├── notice/       # Campus circulars & notice board
-        │   │   ├── copilot/      # AI assistant & LLM integrations
-        │   │   └── common/       # Common utilities & HealthController
-        │   └── resources/
-        │       └── application.properties # Spring configuration with env overrides
-        └── test/
-            └── java/com/sdmit/campuscopilot/
-                └── CampusCopilotApplicationTests.java # Context load test
+        ├── main/java/com/sdmit/campuscopilot/
+        │   ├── academic/
+        │   ├── assignment/
+        │   ├── attendance/
+        │   ├── auth/
+        │   ├── common/
+        │   ├── config/
+        │   ├── copilot/
+        │   ├── notice/
+        │   ├── security/
+        │   ├── timetable/
+        │   └── user/
+        └── main/resources/application.properties
 ```
 
----
+## Features currently present
 
-## How to Run
+- JWT login and role-protected REST endpoints
+- Student dashboard, attendance, timetable, assignments, and notices
+- Faculty dashboard, teaching timetable, offerings/rosters, attendance marking, assignment creation, and notices
+- Admin dashboard, user management, timetable management, attendance overview, notice management, Copilot logs, and demo reset
+- Server-side rule-based Copilot responses using the signed-in account's permitted data
 
-### Prerequisites
-- **Node.js**: v18+ (tested on Node v22)
-- **Java JDK**: 17+
-- **Maven**: 3.8+ (or use the included `./mvnw` / `mvn.cmd` wrapper)
-- **MySQL**: 8.0+
+Not present: signup, password reset, profile editing, grading, real file upload, exams/marks, or an AI/LLM integration.
 
----
+## Run the frontend
 
-### 1. Frontend Setup
+Prerequisites: Node.js 18+ and npm.
 
-1. **Navigate to the frontend directory:**
-   ```bash
-   cd frontend
-   ```
+```powershell
+Set-Location .\frontend
+npm ci
+npm run dev
+```
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+Vite prints the local URL. The frontend uses `VITE_API_URL` when set; otherwise it calls `http://localhost:8080`.
 
-3. **Start the local development server:**
-   ```bash
-   npm run dev
-   ```
-   The development server will start at `http://localhost:5173`.
+Production build:
 
-4. **Build for production:**
-   ```bash
-   npm run build
-   ```
+```powershell
+npm run build
+```
 
----
+## Run the backend
 
-### 2. Backend Setup
+Prerequisites: JDK 17+, MySQL 8, and the included Maven wrapper.
 
-1. **Navigate to the backend directory:**
-   ```bash
-   cd backend
-   ```
+The backend reads these environment variables:
 
-2. **Configure Environment Variables (Optional):**
-   The application uses safe development defaults, but can be configured using environment variables:
-   - `DB_URL` (default: `jdbc:mysql://localhost:3306/campus_copilot?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true`)
-   - `DB_USER` (default: `root`)
-   - `DB_PASSWORD` (default: `password`)
-   - `JWT_SECRET` (default: development secret key)
-   - `PORT` (default: `8080`)
-   - `SEED_ENABLED` (default: `true` — loads demo data on first start when the DB is empty; set `false` in production)
-   - `JPA_DDL_AUTO` (default: `update` — tables are created from the entities; use `none` if you load `database/schema.sql` yourself)
+| Variable | Default |
+|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/campus_copilot?...` |
+| `DB_USER` | `root` |
+| `DB_PASSWORD` | `password` |
+| `JPA_DDL_AUTO` | `update` |
+| `SEED_ENABLED` | `true` |
+| `JWT_SECRET` | Development-only key |
+| `JWT_EXPIRATION_MS` | `86400000` |
+| `PORT` | `8080` |
 
-3. **Build the application package:**
-   ```bash
-   # Using local Maven:
-   mvn clean package
+Start the backend:
 
-   # Or using the wrapper (Windows):
-   .\mvnw.cmd clean package
+```powershell
+Set-Location .\backend
+.\mvnw.cmd spring-boot:run
+```
 
-   # Or using the wrapper (Linux/macOS):
-   ./mvnw clean package
-   ```
+Health: `http://localhost:8080/api/health`
 
-4. **Run the backend application:**
-   ```bash
-   # Using Spring Boot plugin:
-   mvn spring-boot:run
+OpenAPI: `http://localhost:8080/swagger-ui.html`
 
-   # Or running the packaged JAR:
-   java -jar target/campuscopilot-0.0.1-SNAPSHOT.jar
-   ```
+## Database
 
-5. **Verify Backend Health & API Docs:**
-   - **Health Check Endpoint:** `http://localhost:8080/api/health` (Returns `{"status":"ok"}`)
-   - **Swagger UI:** `http://localhost:8080/swagger-ui.html`
-   - **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+`database/schema.sql` is a MySQL 8 table baseline that mirrors the JPA entities. It does not select a database. Create/select the database externally, then apply the script.
 
-6. **Demo accounts (created by the seeder, password `demo123` for all):**
-   - Student: `student1@demo.edu` (Ananya — has a DBMS attendance shortage), `student2@demo.edu` … `student10@demo.edu`
-   - Faculty: `faculty1@demo.edu` (Dr. Meera K), `faculty2@demo.edu` (Prof. Suresh B)
-   - Admin: `admin@demo.edu`
+The default `JPA_DDL_AUTO=update` allows Hibernate to create/update tables from entities. The SQL file is not a migration history. For an existing schema, use `JPA_DDL_AUTO=validate`. See [docs/MIGRATIONS.md](docs/MIGRATIONS.md).
 
-7. **Run the backend tests** (in-memory H2, no MySQL needed):
-   ```bash
-   mvn test
-   ```
+Seeded demo accounts use `demo123`; the seeder runs only when the users table is empty and can be disabled with `SEED_ENABLED=false`.
+
+## Documentation
+
+- [HTTP API contract](docs/API_CONTRACT.md)
+- [Frontend guide](docs/FRONTEND_GUIDE.md)
+- [Frontend test cases](docs/FRONTEND_TEST_CASES.md)
+- [Schema migration approach](docs/MIGRATIONS.md)

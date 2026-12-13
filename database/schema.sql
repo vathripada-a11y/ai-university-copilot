@@ -1,16 +1,23 @@
 -- =============================================================================
 -- AI University Copilot & Intelligent Campus Management Platform
 -- SDMIT Ujire, 5th Sem ISE Mini Project
--- Database Schema (MySQL 8)
+-- Database Schema (MySQL 8), MySQL-specific table definitions
 --
--- Mirrors the JPA entities in backend/src/main/java/com/sdmit/campuscopilot.
--- By default the backend creates/updates these tables itself (JPA_DDL_AUTO=update),
--- so you only need this file if you prefer to create the schema manually:
---   mysql -u root -p < database/schema.sql      and start the backend with JPA_DDL_AUTO=none
+-- This file mirrors the JPA entities in backend/src/main/java/com/sdmit/campuscopilot.
+-- It is a manually apply-able baseline, not a migration history.
+--
+-- The backend's default JPA_DDL_AUTO=update lets Hibernate create/update tables from
+-- the entities. Applying this file manually is an alternative for existing
+-- environments; start the backend with JPA_DDL_AUTO=validate to verify the schema,
+-- or JPA_DDL_AUTO=none when validation is intentionally disabled.
+--
+-- Create/select a database outside this file, then apply it:
+--   mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS campus_copilot ..."
+--   mysql -u root -p campus_copilot < database/schema.sql
+--
+-- The script intentionally does not contain CREATE DATABASE or USE so it cannot
+-- accidentally select or modify a database other than the one supplied by mysql.
 -- =============================================================================
-
-CREATE DATABASE IF NOT EXISTS campus_copilot CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE campus_copilot;
 
 CREATE TABLE IF NOT EXISTS users (
     id            BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
