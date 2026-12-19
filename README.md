@@ -224,53 +224,6 @@ Cookie-based authentication is deferred because it would require coordinated fro
 
 Refresh tokens and revocation require additional server state and lifecycle rules. A refresh token should be rotated on use, stored only in a protected cookie or hashed server-side, and revoked on logout or account deactivation. Access-token revocation would require a server-side denylist or short-lived tokens plus session/version checks; either approach adds database/cache operations and operational complexity.
 
-## Screenshots
-
-Screenshots will be added soon.
-
-<!-- TODO: Add screenshots under docs/screenshots/, then restore these lines:
-![Login](docs/screenshots/login.png)
-![Student dashboard](docs/screenshots/student-dashboard.png)
-![Faculty dashboard](docs/screenshots/faculty-dashboard.png)
-![Admin dashboard](docs/screenshots/admin-dashboard.png)
--->
-
-## Team
-
-- Thripada V A
-- Srujana K G
-- Sanjana N S
-- Kavana R Pandry
-
-Mini project coordinator: Ms. Monica S.<br>
-HOD: Dr. G P Hegde.<br>
-SDM Institute of Technology, Ujire — 5th semester ISE mini project.
-
-## Roadmap
-
-### Phase 1 — done
-
-- JWT login and role-based access for Student, Faculty, and Admin
-- Dashboards
-- Attendance
-- Timetable
-- Assignments
-- Notices
-- Server-side rule-based Copilot
-
-### Phase 2 — planned
-
-- Exams and marks
-- Academic records
-- Events
-- Campus services
-
-### Phase 3 — planned
-
-- LLM-backed Copilot using a free-tier API
-- Analytics
-- Admin summaries
-
 ## Documentation
 
 - [HTTP API contract](docs/API_CONTRACT.md)
