@@ -1,6 +1,10 @@
-# AI University Copilot & Intelligent Campus Management Platform
+# AI University Copilot & Campus Management Platform
 
 SDMIT Ujire — 5th Semester ISE Mini Project
+
+## What this project is
+
+AI University Copilot is a role-based campus management platform for students, faculty, and admins, covering attendance, timetable, assignments, and notices. The current Copilot is a server-side rule-based keyword assistant that maps questions to permitted backend tools and builds answers from the signed-in user's permitted data. It is not an AI/LLM model.
 
 ## Current implementation
 
@@ -12,8 +16,42 @@ This repository contains a React/Vite frontend and a Spring Boot 3 backend for r
 - JWT bearer authentication
 - MySQL 8 persistence
 - Bean Validation and springdoc OpenAPI/Swagger
+- Server-side rule-based Copilot responses using the signed-in account's permitted data
 
-The Copilot is a server-side rule-based keyword assistant. It is not an AI/LLM model.
+## Architecture
+
+```text
+Browser
+  -> React (Vite)
+  -> REST API with JWT
+  -> Spring Boot
+       controller -> service -> repository
+  -> MySQL
+```
+
+The Copilot sits in the backend `copilot/` package. Its controller receives authenticated questions, its service applies privacy and ownership guards, and its rule-based keyword router dispatches to existing role-specific tools that use the normal services and repositories.
+
+## Roles and demo accounts
+
+Demo accounts exist only when `DEMO_ENABLED=true` on the backend. The demo password is `demo123`, confirmed in `DataSeeder`.
+
+| Role | What they can do | Demo emails |
+|---|---|---|
+| Student | View the dashboard, attendance, timetable, assignments, and notices | `student1@demo.edu` through `student10@demo.edu` |
+| Faculty | View the dashboard and teaching timetable, view offerings and rosters, mark attendance, create assignments, and publish notices | `faculty1@demo.edu`, `faculty2@demo.edu` |
+| Admin | View the dashboard, manage users, manage the timetable, view attendance overview, manage notices, view Copilot logs, and reset demo data | `admin@demo.edu` |
+
+## Tech stack
+
+| Area | Technology and version |
+|---|---|
+| Frontend | React 18.3.1, Vite 5.4.21, Tailwind CSS 4.3.3, React Router 6.30.4 |
+| Backend | Java 17, Spring Boot 3.3.6, Spring Security, Spring Data JPA/Hibernate |
+| Database | MySQL 8 target; schema baseline in `database/schema.sql` |
+| Auth | JWT with JJWT 0.12.6 |
+| API docs | springdoc OpenAPI 2.6.0 |
+
+<!-- TODO: Confirm the exact MySQL connector version managed by Spring Boot. -->
 
 ## Folder overview
 
@@ -63,6 +101,20 @@ ai-university-copilot/
         └── main/resources/application.properties
 ```
 
+## Backend modules
+
+- `academic/` — subject entities/repositories and faculty offering and roster endpoints.
+- `assignment/` — assignment creation, student submissions, and faculty submission views.
+- `attendance/` — student attendance, faculty marking and summaries, and admin attendance overview.
+- `auth/` — login and current-user lookup.
+- `common/` — shared exceptions, dates, health endpoint, and global error handling.
+- `config/` — security/CORS, demo seeding/reset, and JWT secret validation.
+- `copilot/` — rule-based keyword routing, permission-checked tool dispatch, and Copilot logs.
+- `notice/` — notice persistence, audience filtering, and faculty/admin publishing.
+- `security/` — JWT generation/parsing, request authentication filter, and authenticated-user context.
+- `timetable/` — timetable entities, student/faculty schedules, and admin timetable management.
+- `user/` — user persistence, role/account management, and admin statistics.
+
 ## Features currently present
 
 - JWT login and role-protected REST endpoints
@@ -71,11 +123,11 @@ ai-university-copilot/
 - Admin dashboard, user management, timetable management, attendance overview, notice management, Copilot logs, and demo reset
 - Server-side rule-based Copilot responses using the signed-in account's permitted data
 
-Not present: signup, password reset, profile editing, grading, real file upload, exams/marks, or an AI/LLM integration.
+Not present: signup, password reset, profile editing, grading, real file upload, exams/marks.
 
 ## Run the frontend
 
-Prerequisites: Node.js 18+ and npm.
+Prerequisites: Node.js 18.x or 20+, and npm.
 
 ```powershell
 Set-Location .\frontend
@@ -171,6 +223,53 @@ The current frontend stores the JWT in `sessionStorage` and sends it as a bearer
 Cookie-based authentication is deferred because it would require coordinated frontend, backend, CORS, CSRF, and deployment changes. The current CORS policy is explicit and does not allow credentialed wildcard origins. A future cookie migration should use `HttpOnly`, `Secure`, and an appropriate `SameSite` policy, with CSRF protection and `Access-Control-Allow-Credentials` only for explicit trusted origins.
 
 Refresh tokens and revocation require additional server state and lifecycle rules. A refresh token should be rotated on use, stored only in a protected cookie or hashed server-side, and revoked on logout or account deactivation. Access-token revocation would require a server-side denylist or short-lived tokens plus session/version checks; either approach adds database/cache operations and operational complexity.
+
+## Screenshots
+
+Screenshots will be added soon.
+
+<!-- TODO: Add screenshots under docs/screenshots/, then restore these lines:
+![Login](docs/screenshots/login.png)
+![Student dashboard](docs/screenshots/student-dashboard.png)
+![Faculty dashboard](docs/screenshots/faculty-dashboard.png)
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
+-->
+
+## Team
+
+- Thripada V A
+- Srujana K G
+- Sanjana N S
+- Kavana R Pandry
+
+Mini project coordinator: Ms. Monica S.<br>
+HOD: Dr. G P Hegde.<br>
+SDM Institute of Technology, Ujire — 5th semester ISE mini project.
+
+## Roadmap
+
+### Phase 1 — done
+
+- JWT login and role-based access for Student, Faculty, and Admin
+- Dashboards
+- Attendance
+- Timetable
+- Assignments
+- Notices
+- Server-side rule-based Copilot
+
+### Phase 2 — planned
+
+- Exams and marks
+- Academic records
+- Events
+- Campus services
+
+### Phase 3 — planned
+
+- LLM-backed Copilot using a free-tier API
+- Analytics
+- Admin summaries
 
 ## Documentation
 
