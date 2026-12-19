@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { getFacultyNoticeAudiences, getMyNotices, publishFacultyNotice } from '../../api/notices';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import Input from '../../components/Input';
+import LoadingSkeleton from '../../components/LoadingSkeleton';
 
 const formatDate = (date) => new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
   day: 'numeric',
@@ -72,49 +77,46 @@ export default function FacultyNotices() {
     <div className="space-y-6">
       <PageHeader title="Notices" description="Review notices and publish updates to your sections." />
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <Card padding="sm" className="sm:p-5">
         <div className="mb-4">
           <h2 className="text-base font-bold text-slate-900">Publish notice</h2>
           <p className="mt-1 text-sm text-slate-500">Faculty can publish to their own sections only.</p>
         </div>
         {loading ? (
-          <div role="status" aria-live="polite" className="py-4 text-sm text-slate-500">Loading your publishing options...</div>
+          <LoadingSkeleton rows={2} />
         ) : audiences.length === 0 ? (
           <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">No section audience is available for your account.</div>
         ) : (
           <form onSubmit={handlePublish} className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <label className="block text-sm font-medium text-slate-700">Title
-              <input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+              <Input required variant="form" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} inputClassName="mt-1.5" />
             </label>
             <label className="block text-sm font-medium text-slate-700">Audience
-              <select required value={form.audience} onChange={(event) => setForm({ ...form, audience: event.target.value })} className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800">
+              <Input as="select" required variant="form" value={form.audience} onChange={(event) => setForm({ ...form, audience: event.target.value })} inputClassName="mt-1.5">
                 {audiences.map((audience) => <option key={audience.value} value={audience.value}>{audience.label}</option>)}
-              </select>
+              </Input>
             </label>
             <label className="block text-sm font-medium text-slate-700 md:col-span-2">Body
-              <textarea required rows={4} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} className="mt-1.5 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+              <Input as="textarea" required rows={4} variant="form" value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} inputClassName="mt-1.5 resize-y" />
             </label>
             {formError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 md:col-span-2">{formError}</p>}
             <div className="md:col-span-2 md:flex md:justify-end">
-              <button type="submit" disabled={publishing} className="w-full rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 md:w-auto">{publishing ? 'Publishing...' : 'Publish notice'}</button>
+              <Button type="submit" disabled={publishing} className="w-full md:w-auto">{publishing ? 'Publishing...' : 'Publish notice'}</Button>
             </div>
           </form>
         )}
-      </section>
+      </Card>
 
       <section className="space-y-3">
         <h2 className="text-sm font-bold text-slate-900">Notices visible to faculty</h2>
         {loading ? (
-          <div role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-            <div aria-hidden="true" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
-            <p className="mt-2 text-xs font-medium text-slate-500">Loading notices...</p>
-          </div>
+          <LoadingSkeleton rows={3} />
         ) : notices.length === 0 && !error ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">There are no notices addressed to faculty or your sections.</div>
+          <EmptyState title="No faculty notices" message="There are no notices addressed to faculty or your sections." />
         ) : !error && (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {notices.map((notice) => (
-              <article key={notice.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <Card as="article" key={notice.id} padding="sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="min-w-0 flex-1 font-semibold text-slate-900">{notice.title}</h3>
                   <StatusBadge status={notice.audience} />
@@ -124,7 +126,7 @@ export default function FacultyNotices() {
                   <span>Published by {notice.publishedBy}</span>
                   <span>{formatDate(notice.publishedDate)}</span>
                 </div>
-              </article>
+              </Card>
             ))}
           </div>
         )}

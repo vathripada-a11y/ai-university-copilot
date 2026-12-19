@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, Users } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import { getFacultyOfferingRoster, getFacultyOfferings } from '../../api/users';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import LoadingSkeleton from '../../components/LoadingSkeleton';
 
 export default function FacultyOfferings() {
   const [offerings, setOfferings] = useState([]);
@@ -52,9 +56,9 @@ export default function FacultyOfferings() {
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
       {selectedOffering ? (
         <section className="space-y-4">
-          <button type="button" onClick={() => setSelectedOffering(null)} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-900 hover:text-blue-700">
+          <Button type="button" onClick={() => setSelectedOffering(null)} variant="ghost" size="sm" className="h-auto px-0 text-[var(--primary)] hover:bg-transparent">
             <ArrowLeft className="h-4 w-4" /> All offerings
-          </button>
+          </Button>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-blue-800">{selectedOffering.code}</p>
@@ -63,14 +67,11 @@ export default function FacultyOfferings() {
             <p className="text-sm text-slate-500">{students.length} enrolled students</p>
           </div>
           {rosterError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{rosterError}</div>}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <Card padding="none" className="overflow-hidden">
             {rosterLoading ? (
-              <div role="status" aria-live="polite" className="p-8 text-center">
-                <div aria-hidden="true" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
-                <p className="mt-2 text-xs font-medium text-slate-500">Loading enrolled students...</p>
-              </div>
+              <LoadingSkeleton rows={3} className="border-0 shadow-none" />
             ) : students.length === 0 && !rosterError ? (
-              <p className="p-8 text-center text-sm text-slate-500">No students are enrolled in this offering.</p>
+              <EmptyState title="No enrolled students" message="No students are enrolled in this offering." className="border-0 shadow-none" />
             ) : students.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[34rem] text-left text-sm">
@@ -91,26 +92,23 @@ export default function FacultyOfferings() {
                 </table>
               </div>
             ) : null}
-          </div>
+          </Card>
         </section>
       ) : loading ? (
-        <div role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-          <div aria-hidden="true" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
-          <p className="mt-2 text-xs font-medium text-slate-500">Loading offerings...</p>
-        </div>
+        <LoadingSkeleton rows={3} />
       ) : offerings.length === 0 && !error ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No courses are assigned to your account.</div>
+        <EmptyState title="No courses assigned" message="No courses are assigned to your account." />
       ) : !error && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {offerings.map((course) => (
-            <button key={course.id} type="button" onClick={() => openOffering(course)} className="flex min-h-36 items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:bg-blue-50/30 focus:outline-hidden focus:ring-2 focus:ring-blue-800">
+            <Button key={course.id} type="button" onClick={() => openOffering(course)} variant="ghost" className="flex min-h-36 items-start gap-3 rounded-[20px] border border-black/[0.04] bg-[var(--surface)] p-4 text-left shadow-[0_8px_24px_rgba(31,35,64,0.05)] hover:bg-[var(--primary-soft)]">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-900"><BookOpen className="h-5 w-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-slate-900">{course.shortName}</span>
                 <span className="mt-1 block text-sm text-slate-600">{course.name}</span>
                 <span className="mt-3 flex items-center gap-1.5 text-xs text-slate-500"><Users className="h-3.5 w-3.5" /> View enrolled students <span className="ml-auto">{course.code}</span></span>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

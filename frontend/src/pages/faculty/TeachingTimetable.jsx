@@ -4,6 +4,8 @@ import DataTable from '../../components/DataTable';
 import PageHeader from '../../components/PageHeader';
 import { getMyTimetable } from '../../api/timetable';
 import { endOfDayLocal, todayISO } from '../../utils/dates';
+import Card from '../../components/Card';
+import Tabs from '../../components/Tabs';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -40,11 +42,17 @@ export default function TeachingTimetable() {
     { header: 'Time', accessor: 'time' },
     {
       header: 'Subject',
-      render: (slot) => (
-        <div className="min-w-40 whitespace-normal">
+      render: (slot, rowIdx) => (
+        <Card padding="sm" className={`min-w-40 whitespace-normal ${[
+          'bg-[var(--pastel-pink)]',
+          'bg-[var(--pastel-beige)]',
+          'bg-[var(--pastel-periwinkle)]',
+          'bg-[var(--pastel-sage)]',
+          'bg-[var(--pastel-lavender)]'
+        ][rowIdx % 5]}`}>
           <p className="font-semibold text-slate-900">{slot.subject}</p>
           <p className="text-xs text-slate-500">{slot.code}</p>
-        </div>
+        </Card>
       )
     },
     {
@@ -71,21 +79,14 @@ export default function TeachingTimetable() {
     <div className="space-y-6">
       <PageHeader title="My Teaching Timetable" description="Review your assigned classes by day." />
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
-      <div role="tablist" aria-label="Timetable day" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {DAYS.map((day) => (
-          <button
-            key={day}
-            id={`faculty-day-tab-${day}`}
-            type="button"
-            role="tab"
-            aria-selected={selectedDay === day}
-            onClick={() => setSelectedDay(day)}
-            className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${selectedDay === day ? 'border-blue-900 bg-blue-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
-          >
-            {day}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={DAYS.map((day) => ({ id: day, label: day }))}
+        activeId={selectedDay}
+        onChange={setSelectedDay}
+        label="Timetable day"
+        idPrefix="faculty-day-tab"
+        layout="grid"
+      />
       <section role="tabpanel" aria-labelledby={`faculty-day-tab-${selectedDay}`} className="space-y-3">
         <h2 className="text-sm font-bold text-slate-900">{selectedDay} classes</h2>
         {!error && <DataTable columns={columns} data={daySlots} isLoading={loading} emptyMessage={`No classes assigned for ${selectedDay}.`} keyExtractor={(slot) => slot.id} />}

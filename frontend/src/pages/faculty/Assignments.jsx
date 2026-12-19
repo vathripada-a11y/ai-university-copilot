@@ -5,6 +5,13 @@ import useDialogFocus from '../../hooks/useDialogFocus';
 import { createFacultyAssignment, getAssignmentSubmissions, getFacultyAssignments } from '../../api/assignments';
 import { getFacultyOfferings } from '../../api/users';
 import { endOfDayLocal, isBeforeToday, todayISO } from '../../utils/dates';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import Input from '../../components/Input';
+import LoadingSkeleton from '../../components/LoadingSkeleton';
+import Modal from '../../components/Modal';
+import Tabs from '../../components/Tabs';
 
 const formatDate = (date) => endOfDayLocal(date).toLocaleDateString('en-IN', {
   day: 'numeric',
@@ -140,22 +147,19 @@ export default function FacultyAssignments() {
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
       {!loading && offerings.length > 0 && (
         <div className="flex justify-end">
-          <button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
+          <Button type="button" onClick={openCreate} size="md">
             <Plus className="h-4 w-4" /> Create assignment
-          </button>
+          </Button>
         </div>
       )}
       {loading ? (
-        <div role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-          <div aria-hidden="true" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
-          <p className="mt-2 text-xs font-medium text-slate-500">Loading assignments...</p>
-        </div>
+        <LoadingSkeleton rows={3} />
       ) : assignments.length === 0 && !error ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">You have not created any assignments yet.</div>
+        <EmptyState title="No assignments yet" message="You have not created any assignments yet." />
       ) : !error && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {assignments.map((assignment) => (
-            <article key={assignment.id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <Card as="article" key={assignment.id} padding="sm" className="sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase text-blue-800">{assignment.subject} · {assignment.code}</p>
@@ -166,58 +170,64 @@ export default function FacultyAssignments() {
               {assignment.description && <p className="mt-3 text-sm leading-6 text-slate-600">{assignment.description}</p>}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm">
                 <span className="text-slate-500">Submissions <strong className="ml-1 text-slate-900">{assignment.submittedCount || 0} / {assignment.totalCount || 0}</strong></span>
-                <button type="button" onClick={() => openSubmissions(assignment)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-900 hover:bg-blue-50">View submissions</button>
+                <Button type="button" onClick={() => openSubmissions(assignment)} variant="ghost" size="sm" className="border border-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary-soft)]">View submissions</Button>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       )}
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setShowCreate(false); }}>
-          <section ref={createDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="create-assignment-title" className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6">
+      <Modal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        dialogRef={createDialogRef}
+        labelledBy="create-assignment-title"
+        closeDisabled={saving}
+      >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="create-assignment-title" className="text-lg font-bold text-slate-900">Create assignment</h2>
                 <p className="mt-1 text-sm text-slate-600">Choose one of your offerings and set a deadline.</p>
               </div>
-              <button type="button" onClick={() => setShowCreate(false)} disabled={saving} aria-label="Close create assignment dialog" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="h-5 w-5" /></button>
+              <Button type="button" onClick={() => setShowCreate(false)} disabled={saving} aria-label="Close create assignment dialog" variant="ghost" size="sm" className="h-auto w-auto rounded-[12px] p-2 text-[var(--text-muted)]"><X className="h-5 w-5" /></Button>
             </div>
             <form noValidate onSubmit={handleCreate} className="mt-5 space-y-4">
               <label className="block text-sm font-medium text-slate-700">Offering
-                <select data-dialog-autofocus required value={form.subjectId} onChange={(event) => { setForm({ ...form, subjectId: event.target.value }); setFieldErrors((current) => ({ ...current, subjectId: '' })); }} className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800">
+                <Input as="select" data-dialog-autofocus required variant="form" value={form.subjectId} onChange={(event) => { setForm({ ...form, subjectId: event.target.value }); setFieldErrors((current) => ({ ...current, subjectId: '' })); }} inputClassName="mt-1.5">
                   {offerings.map((offering) => <option key={offering.id} value={offering.id}>{offering.name} · {offering.code}</option>)}
-                </select>
+                </Input>
                 {fieldErrors.subjectId && <span role="alert" className="mt-1 block text-xs text-rose-700">{fieldErrors.subjectId}</span>}
               </label>
               <label className="block text-sm font-medium text-slate-700">Title
-                <input required value={form.title} onChange={(event) => { setForm({ ...form, title: event.target.value }); setFieldErrors((current) => ({ ...current, title: '' })); }} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                <Input required variant="form" value={form.title} onChange={(event) => { setForm({ ...form, title: event.target.value }); setFieldErrors((current) => ({ ...current, title: '' })); }} inputClassName="mt-1.5" />
                 {fieldErrors.title && <span role="alert" className="mt-1 block text-xs text-rose-700">{fieldErrors.title}</span>}
               </label>
               <label className="block text-sm font-medium text-slate-700">Description
-                <textarea rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-1.5 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                <Input as="textarea" rows={4} variant="form" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} inputClassName="mt-1.5 resize-y" />
               </label>
               <label className="block text-sm font-medium text-slate-700">Deadline
-                <input type="date" required min={todayISO()} value={form.deadline} onChange={(event) => { setForm({ ...form, deadline: event.target.value }); setFieldErrors((current) => ({ ...current, deadline: '' })); }} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                <Input type="date" required min={todayISO()} variant="form" value={form.deadline} onChange={(event) => { setForm({ ...form, deadline: event.target.value }); setFieldErrors((current) => ({ ...current, deadline: '' })); }} inputClassName="mt-1.5" />
                 {fieldErrors.deadline && <span role="alert" className="mt-1 block text-xs text-rose-700">{fieldErrors.deadline}</span>}
               </label>
               <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => setShowCreate(false)} disabled={saving} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-                <button type="submit" disabled={saving || offerings.length === 0} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">{saving ? 'Creating...' : 'Create assignment'}</button>
+                <Button type="button" onClick={() => setShowCreate(false)} disabled={saving} variant="ghost" className="border border-slate-300 bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--bg)]">Cancel</Button>
+                <Button type="submit" disabled={saving || offerings.length === 0}>{saving ? 'Creating...' : 'Create assignment'}</Button>
               </div>
             </form>
-          </section>
-        </div>
-      )}
-      {selectedAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedAssignment(null); }}>
-          <section ref={submissionDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="assignment-submissions-title" className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6">
+      </Modal>
+      <Modal
+        open={Boolean(selectedAssignment)}
+        onClose={() => setSelectedAssignment(null)}
+        dialogRef={submissionDialogRef}
+        labelledBy="assignment-submissions-title"
+        size="xl"
+      >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="assignment-submissions-title" className="text-lg font-bold text-slate-900">Assignment submissions</h2>
-                <p className="mt-1 text-sm text-slate-600">{selectedAssignment.title}</p>
+                <p className="mt-1 text-sm text-slate-600">{selectedAssignment?.title}</p>
               </div>
-              <button type="button" onClick={() => setSelectedAssignment(null)} aria-label="Close submissions" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              <Button type="button" onClick={() => setSelectedAssignment(null)} aria-label="Close submissions" variant="ghost" size="sm" className="h-auto w-auto rounded-[12px] p-2 text-[var(--text-muted)]"><X className="h-5 w-5" /></Button>
             </div>
 
             {submissionError && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{submissionError}</p>}
@@ -238,30 +248,28 @@ export default function FacultyAssignments() {
                 </div>
 
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div role="tablist" aria-label="Submission status" className="flex gap-2">
-                    {[
+                  <Tabs
+                    items={[
                       { id: 'SUBMITTED', label: 'Submitted', count: submissionData.submittedCount },
                       { id: 'NOT_SUBMITTED', label: 'Not submitted', count: submissionData.notSubmitted.length }
-                    ].map((tab) => (
-                      <button key={tab.id} type="button" role="tab" aria-selected={submissionTab === tab.id} onClick={() => setSubmissionTab(tab.id)} className={`rounded-lg border px-3 py-2 text-sm font-medium ${submissionTab === tab.id ? 'border-blue-900 bg-blue-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
-                        {tab.label} <span className="ml-1 text-xs">{tab.count}</span>
-                      </button>
-                    ))}
-                  </div>
+                    ]}
+                    activeId={submissionTab}
+                    onChange={setSubmissionTab}
+                    label="Submission status"
+                    idPrefix={null}
+                  />
                   <label className="relative block w-full sm:max-w-xs">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input type="search" value={submissionSearch} onChange={(event) => setSubmissionSearch(event.target.value)} placeholder="Search name or USN" aria-label="Search submissions by name or USN" className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+                    <Input type="search" variant="form" value={submissionSearch} onChange={(event) => setSubmissionSearch(event.target.value)} placeholder="Search name or USN" aria-label="Search submissions by name or USN" inputClassName="pl-9" />
                   </label>
                 </div>
 
                 <div role="tabpanel" className="mt-4 space-y-3">
                   {loadingSubmissions ? (
-                    <div role="status" aria-live="polite" className="rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">Loading submissions...</div>
+                    <LoadingSkeleton rows={2} />
                   ) : submissionTab === 'SUBMITTED' ? (
                     visibleSubmissions.length === 0 ? (
-                      <p className="rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">
-                        {submissionData.submittedCount === 0 && !submissionSearch ? 'No submissions yet.' : 'No submissions match your search.'}
-                      </p>
+                      <EmptyState title="No submissions" message={submissionData.submittedCount === 0 && !submissionSearch ? 'No submissions yet.' : 'No submissions match your search.'} />
                     ) : visibleSubmissions.map((submission) => (
                       <article key={submission.studentId} className="rounded-lg border border-slate-200 p-4">
                         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -279,9 +287,7 @@ export default function FacultyAssignments() {
                       </article>
                     ))
                   ) : visibleNotSubmitted.length === 0 ? (
-                    <p className="rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">
-                      {submissionData.notSubmitted.length === 0 && !submissionSearch ? 'All students have submitted.' : 'No students match your search.'}
-                    </p>
+                    <EmptyState title="No students" message={submissionData.notSubmitted.length === 0 && !submissionSearch ? 'All students have submitted.' : 'No students match your search.'} />
                   ) : visibleNotSubmitted.map((student) => (
                     <div key={student.studentId} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3">
                       <p className="text-sm font-semibold text-slate-900">{student.name}</p>
@@ -292,11 +298,9 @@ export default function FacultyAssignments() {
               </>
             )}
             {loadingSubmissions && !submissionData && (
-              <div role="status" aria-live="polite" className="mt-5 rounded-lg border border-slate-200 p-8 text-center text-sm text-slate-500">Loading submissions...</div>
+              <LoadingSkeleton rows={2} className="mt-5" />
             )}
-          </section>
-        </div>
-      )}
+      </Modal>
       {toast && <div role={toastIsError ? 'alert' : 'status'} className={`fixed bottom-5 right-5 z-[60] max-w-[calc(100vw-2.5rem)] rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg ${toastIsError ? 'bg-rose-700' : 'bg-emerald-700'}`}>{toast}</div>}
     </div>
   );

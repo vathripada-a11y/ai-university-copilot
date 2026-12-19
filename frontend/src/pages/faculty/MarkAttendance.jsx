@@ -4,6 +4,11 @@ import PageHeader from '../../components/PageHeader';
 import { getFacultyAttendanceRoster, markFacultyAttendance } from '../../api/attendance';
 import { getFacultyOfferings } from '../../api/users';
 import { endOfDayLocal, isAfterToday, todayISO } from '../../utils/dates';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import Input from '../../components/Input';
+import LoadingSkeleton from '../../components/LoadingSkeleton';
 
 export default function MarkAttendance() {
   const [offerings, setOfferings] = useState([]);
@@ -138,44 +143,41 @@ export default function MarkAttendance() {
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
 
       {loadingOfferings ? (
-        <div role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-          <div aria-hidden="true" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
-          <p className="mt-2 text-xs font-medium text-slate-500">Loading your offerings...</p>
-        </div>
+        <LoadingSkeleton rows={3} />
       ) : offerings.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No course offerings are assigned to your account.</div>
+        <EmptyState title="No offerings assigned" message="No course offerings are assigned to your account." />
       ) : (
         <form onSubmit={handleSave} className="space-y-4">
-          <section className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <Card padding="sm" className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <label className="block text-sm font-medium text-slate-700">
               Offering
-              <select value={subjectId} onChange={(event) => setSubjectId(event.target.value)} className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800">
+              <Input as="select" variant="form" value={subjectId} onChange={(event) => setSubjectId(event.target.value)} inputClassName="mt-1.5">
                 {offerings.map((offering) => <option key={offering.id} value={offering.id}>{offering.name} · {offering.code}</option>)}
-              </select>
+              </Input>
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Class date
-              <input type="date" value={date} max={todayISO()} onChange={(event) => { setDate(event.target.value); setDateError(''); }} required aria-invalid={Boolean(dateError)} className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800 sm:w-48" />
+              <Input type="date" variant="form" value={date} max={todayISO()} onChange={(event) => { setDate(event.target.value); setDateError(''); }} required aria-invalid={Boolean(dateError)} inputClassName="mt-1.5 sm:w-48" />
               {dateError && <p role="alert" className="mt-1 text-xs text-rose-700">{dateError}</p>}
               {hasClassScheduled === false && <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">No class is scheduled on this day</p>}
             </label>
-          </section>
+          </Card>
 
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <Card padding="none" className="overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Enrolled students</h2>
                 <p className="mt-1 text-xs text-slate-500">{students.length} students · {date}</p>
               </div>
-              <button type="button" onClick={markAllPresent} disabled={loading || students.length === 0} className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 sm:self-auto">
+              <Button type="button" onClick={markAllPresent} disabled={loading || students.length === 0} variant="ghost" size="sm" className="self-start border border-[var(--pastel-sage)] text-[#356447] hover:bg-[var(--pastel-sage)] sm:self-auto">
                 <CheckCheck className="h-4 w-4" /> Mark all present
-              </button>
+              </Button>
             </div>
 
             {loading ? (
-              <div role="status" aria-live="polite" className="p-8 text-center text-sm text-slate-500">Loading roster...</div>
+              <LoadingSkeleton rows={3} className="border-0 shadow-none" />
             ) : students.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">No students are enrolled in this offering.</div>
+              <EmptyState title="No students enrolled" message="No students are enrolled in this offering." className="border-0 shadow-none" />
             ) : (
               <div className="divide-y divide-slate-100">
                 {students.map((student) => (
@@ -185,12 +187,12 @@ export default function MarkAttendance() {
                       <p className="mt-0.5 text-xs text-slate-500">{student.usn}</p>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:flex">
-                      <button type="button" aria-pressed={student.status === 'PRESENT'} onClick={() => updateStudent(student.id, 'PRESENT')} className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium ${student.status === 'PRESENT' ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                      <Button type="button" aria-pressed={student.status === 'PRESENT'} onClick={() => updateStudent(student.id, 'PRESENT')} variant="ghost" size="sm" className={`rounded-[12px] border ${student.status === 'PRESENT' ? 'border-[#67A47B] bg-[#67A47B] text-white hover:bg-[#579268]' : 'border-slate-200 text-slate-600 hover:bg-[var(--bg)]'}`}>
                         <Check className="h-4 w-4" /> Present
-                      </button>
-                      <button type="button" aria-pressed={student.status === 'ABSENT'} onClick={() => updateStudent(student.id, 'ABSENT')} className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium ${student.status === 'ABSENT' ? 'border-rose-700 bg-rose-700 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                      </Button>
+                      <Button type="button" aria-pressed={student.status === 'ABSENT'} onClick={() => updateStudent(student.id, 'ABSENT')} variant="ghost" size="sm" className={`rounded-[12px] border ${student.status === 'ABSENT' ? 'border-[#D96678] bg-[#D96678] text-white hover:bg-[#BF5667]' : 'border-slate-200 text-slate-600 hover:bg-[var(--bg)]'}`}>
                         <X className="h-4 w-4" /> Absent
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -198,11 +200,11 @@ export default function MarkAttendance() {
             )}
 
             <div className="flex justify-end border-t border-slate-100 p-4">
-              <button type="submit" disabled={saving || loading || students.length === 0} className="w-full rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+              <Button type="submit" disabled={saving || loading || students.length === 0} className="w-full sm:w-auto">
                 {saving ? 'Saving...' : 'Save attendance'}
-              </button>
+              </Button>
             </div>
-          </section>
+          </Card>
         </form>
       )}
 

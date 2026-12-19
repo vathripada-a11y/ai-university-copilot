@@ -24,7 +24,7 @@ export default function Tabs({
         return (
           <button
             key={item.id}
-            id={`${idPrefix}-${item.id}`}
+            id={idPrefix ? `${idPrefix}-${item.id}` : undefined}
             type="button"
             role="tab"
             aria-selected={isActive}
