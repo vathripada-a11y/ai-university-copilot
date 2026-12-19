@@ -58,7 +58,7 @@ Errors are JSON: `{"error":"message"}`.
 | POST | `/api/admin/users` | `ADMIN` | `{name,email,role,password}` | `UserDto` | 201 |
 | PATCH | `/api/admin/users/{id}/role` | `ADMIN` | `{role}` | `UserDto` | 200 |
 | PATCH | `/api/admin/users/{id}/active` | `ADMIN` | `{isActive}` | `UserDto` | 200 |
-| POST | `/api/admin/demo/reset` | `ADMIN` | None | `{success:true}` | 200 |
+| POST | `/api/admin/demo/reset` | `ADMIN` when `app.demo.enabled=true` | None | `{success:true}` | 200 |
 | GET | `/api/admin/timetable` | `ADMIN` | None | `AdminTimetable` | 200 |
 | POST | `/api/admin/timetable` | `ADMIN` | `{day,subjectId,facultyId,room,startTime,endTime}` | `SlotDto` | 201 |
 | PUT | `/api/admin/timetable/{id}` | `ADMIN` | `{day,subjectId,facultyId,room,startTime,endTime}` | `SlotDto` | 200 |
@@ -111,7 +111,7 @@ For endpoint-specific validation and ownership behavior, the backend services ar
 | Assignments | Partial | Student submission and faculty create/view submissions exist; no grading endpoint or grade field |
 | Notices | Implemented | Faculty/admin publishing and admin edit/delete |
 | User management | Implemented | Create, role change, active/deactivate |
-| Demo reset | Implemented | Admin endpoint restores seed data |
+| Demo reset | Partial | Admin endpoint exists only when `app.demo.enabled=true`; disabled mode returns 404 |
 | Copilot | Partial | Server rule-based keyword assistant using permitted data; no AI model |
 | Copilot logs | Implemented | Admin metadata logs; answers and user identities are not stored |
 | Signup/password reset/profile editing | Missing | No endpoints or pages |

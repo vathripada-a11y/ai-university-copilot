@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sdmit.campuscopilot.common.Dates;
+import com.sdmit.campuscopilot.security.JwtService;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -12,9 +15,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,10 +30,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:campus;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
-        "spring.datasource.password=",
+        "spring.datasource.password=test_only_db_password",
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "app.seed.enabled=true"
+        "app.demo.enabled=true",
+        "app.cors.allowed-origins=http://localhost:5173",
+        "JWT_SECRET=test_only_jwt_secret_at_least_32_bytes_long",
+        "DB_URL=jdbc:h2:mem:campus;MODE=MySQL;DB_CLOSE_DELAY=-1",
+        "DB_USER=sa",
+        "DB_PASSWORD=test_only_db_password"
 })
 @AutoConfigureMockMvc
 class ApiIntegrationTest {
@@ -35,6 +47,8 @@ class ApiIntegrationTest {
     MockMvc mvc;
     @Autowired
     ObjectMapper om;
+    @Autowired
+    JwtService jwtService;
 
     private String login(String email) throws Exception {
         String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -61,6 +75,40 @@ class ApiIntegrationTest {
     void protectedEndpointsNeedAToken() throws Exception {
         mvc.perform(get("/api/attendance/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    void configuredCorsOriginIsAllowed() throws Exception {
+        mvc.perform(options("/api/health")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
+    void tamperedAndExpiredTokensAreRejected() throws Exception {
+        String loginToken = login("student1@demo.edu");
+        String rawToken = loginToken.substring(7);
+        String tampered = rawToken.substring(0, rawToken.length() - 1)
+                + (rawToken.endsWith("a") ? "b" : "a");
+
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + tampered))
+                .andExpect(status().isUnauthorized());
+
+        long userId = jwtService.parseUserId(rawToken);
+        long now = System.currentTimeMillis();
+        String expired = Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("role", "STUDENT")
+                .issuedAt(new Date(now - 7200000))
+                .expiration(new Date(now - 3600000))
+                .signWith(Keys.hmacShaKeyFor(
+                        "test_only_jwt_secret_at_least_32_bytes_long".getBytes(StandardCharsets.UTF_8)))
+                .compact();
+
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -13,7 +13,7 @@ export default function Layout() {
   const isCopilotRoute = ['/student/copilot', '/faculty/copilot', '/admin/copilot'].includes(pathname);
 
   return (
-    <div className="min-h-screen bg-slate-100/70 flex">
+    <div className="min-h-screen bg-[var(--bg)] flex">
       {/* Sidebar (Desktop fixed/static, Mobile slide-over) */}
       <Sidebar
         isOpen={isSidebarOpen}

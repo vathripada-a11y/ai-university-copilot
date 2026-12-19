@@ -1,6 +1,5 @@
 package com.sdmit.campuscopilot.user;
 
-import com.sdmit.campuscopilot.config.DataSeeder;
 import com.sdmit.campuscopilot.security.AuthUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -19,8 +18,6 @@ import java.util.List;
 public class AdminUserController {
 
     private final UserService userService;
-    private final DataSeeder dataSeeder;
-
     public record CreateUserRequest(String name, String email, String role, String password) {
     }
 
@@ -28,12 +25,6 @@ public class AdminUserController {
     }
 
     public record ActiveRequest(@NotNull(message = "isActive must be true or false") Boolean isActive) {
-    }
-
-    @PostMapping("/demo/reset")
-    public java.util.Map<String, Boolean> resetDemo() {
-        dataSeeder.reset();
-        return java.util.Map.of("success", true);
     }
 
     @GetMapping("/stats")

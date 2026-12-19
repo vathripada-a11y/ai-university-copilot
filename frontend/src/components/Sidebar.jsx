@@ -83,7 +83,7 @@ export default function Sidebar({ isOpen, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Close navigation"
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-[#1F2340]/45 backdrop-blur-sm lg:hidden transition-opacity"
         />
       )}
 
@@ -95,22 +95,22 @@ export default function Sidebar({ isOpen, onClose }) {
         aria-hidden={isMobile && !isOpen ? 'true' : undefined}
         aria-modal={isMobile && isOpen ? 'true' : undefined}
         role={isMobile && isOpen ? 'dialog' : undefined}
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-[var(--surface)] text-[var(--text)] border-r border-black/[0.04] shadow-[0_8px_30px_rgba(31,35,64,0.06)] flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Header / Brand */}
-        <div className="h-16 px-5 border-b border-slate-800 flex items-center justify-between">
+        <div className="h-20 px-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-              <GraduationCap className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-[14px] bg-[var(--primary)] flex items-center justify-center text-white shadow-[0_6px_16px_rgba(91,63,181,0.24)]">
+              <GraduationCap className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-sm font-bold tracking-tight text-white leading-tight">
-                SDMIT Copilot
+              <h2 className="text-sm font-bold tracking-tight text-[var(--text)] leading-tight">
+                AI University
               </h2>
-              <p className="text-[10px] text-slate-400 font-medium">
-                Dept. of ISE • 5th Sem
+              <p className="text-[11px] text-[var(--text-muted)] font-medium">
+                Copilot
               </p>
             </div>
           </div>
@@ -118,7 +118,7 @@ export default function Sidebar({ isOpen, onClose }) {
           {/* Mobile Close Button */}
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 lg:hidden"
+            className="p-2 rounded-full text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors lg:hidden"
             aria-label="Close sidebar"
           >
             <X className="w-5 h-5" />
@@ -126,18 +126,18 @@ export default function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* User Quick Info */}
-        <div className="px-5 py-4 border-b border-slate-800/80 bg-slate-950/40">
-          <p className="text-xs text-slate-400">Signed in as</p>
-          <p className="text-sm font-semibold text-white truncate mt-0.5">
+        <div className="mx-4 mb-3 px-4 py-3 rounded-[16px] bg-[var(--bg)]">
+          <p className="text-[11px] text-[var(--text-muted)]">Signed in as</p>
+          <p className="text-sm font-semibold text-[var(--text)] truncate mt-0.5">
             {user?.name || 'User'}
           </p>
-          <p className="text-[11px] text-blue-400 font-mono mt-0.5">
+          <p className="text-[11px] text-[var(--primary)] font-medium mt-0.5">
             {user?.usn || user?.designation || user?.department || role}
           </p>
         </div>
 
         {/* Navigation Items */}
-        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav aria-label="Primary navigation" className="flex-1 px-4 py-3 space-y-1.5 overflow-y-auto">
           {navItems.map((item) => (
             <NavLink
               key={item.path}
@@ -145,22 +145,38 @@ export default function Sidebar({ isOpen, onClose }) {
               end={item.path === '/student' || item.path === '/faculty' || item.path === '/admin'}
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-full text-sm font-medium transition-colors duration-200 ${
                   isActive
-                    ? 'bg-blue-700 text-white shadow-xs font-semibold'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-[var(--primary-soft)] text-[var(--primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--bg)] hover:text-[var(--text)]'
                 }`
               }
             >
-              <item.icon className="w-4 h-4 shrink-0" />
-              <span>{item.name}</span>
+              {({ isActive }) => (
+                <>
+                  <span className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${
+                    isActive ? 'bg-[var(--surface)]' : 'bg-[var(--bg)]'
+                  }`}>
+                    <item.icon className="w-4 h-4" />
+                  </span>
+                  <span>{item.name}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        {/* Footer info */}
-        <div className="p-4 border-t border-slate-800 text-[11px] text-slate-500 text-center">
-          SDMIT Ujire • Mini Project 2026
+        {/* Copilot shortcut */}
+        <div className="p-4">
+          <div className="rounded-[20px] bg-[var(--primary)] p-4 text-white shadow-[0_8px_24px_rgba(91,63,181,0.18)]">
+            <div className="w-9 h-9 rounded-[12px] bg-white/15 flex items-center justify-center mb-3">
+              <Bot className="w-5 h-5" />
+            </div>
+            <p className="text-sm font-semibold">Ask Copilot</p>
+            <p className="mt-1 text-xs leading-5 text-white/75">
+              Get help with your campus day.
+            </p>
+          </div>
         </div>
       </aside>
     </>

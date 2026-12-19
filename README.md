@@ -101,23 +101,60 @@ The backend reads these environment variables:
 |---|---|
 | `DB_URL` | `jdbc:mysql://localhost:3306/campus_copilot?...` |
 | `DB_USER` | `root` |
-| `DB_PASSWORD` | `password` |
+| `DB_PASSWORD` | **Required; no default** |
 | `JPA_DDL_AUTO` | `update` |
-| `SEED_ENABLED` | `true` |
-| `JWT_SECRET` | Development-only key |
-| `JWT_EXPIRATION_MS` | `86400000` |
+| `JWT_SECRET` | **Required; no default; at least 32 bytes** |
+| `JWT_EXPIRATION_MS` | `7200000` (2 hours) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` |
+| `DEMO_ENABLED` | `false` |
 | `PORT` | `8080` |
 
-Start the backend:
+Generate a JWT secret in Windows PowerShell 5.1:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+```
+
+Start the backend locally with environment variables:
 
 ```powershell
 Set-Location .\backend
+$env:DB_PASSWORD = 'replace-with-your-database-password'
+$env:JWT_SECRET = 'replace-with-the-generated-secret'
+$env:CORS_ALLOWED_ORIGINS = 'http://localhost:5173'
+$env:DEMO_ENABLED = 'false'
 .\mvnw.cmd spring-boot:run
 ```
+
+The backend exits during startup when `DB_PASSWORD` or `JWT_SECRET` is missing. It also rejects a JWT secret shorter than 32 bytes or the old committed default.
 
 Health: `http://localhost:8080/api/health`
 
 OpenAPI: `http://localhost:8080/swagger-ui.html`
+
+### Enable demo mode
+
+Demo seeding and the admin reset endpoint are disabled by default. To enable both:
+
+```powershell
+$env:DEMO_ENABLED = 'true'
+Set-Location .\backend
+.\mvnw.cmd spring-boot:run
+```
+
+For the frontend demo account buttons, password hint, Demo data badge, and Reset button:
+
+```powershell
+Set-Location .\frontend
+$env:VITE_DEMO_MODE = 'true'
+npm run dev
+```
+
+Use `VITE_DEMO_MODE=false` for a production-style frontend build. `demo123` and `demo.edu` strings are removed from the generated `dist` when demo mode is off.
 
 ## Database
 
@@ -125,7 +162,15 @@ OpenAPI: `http://localhost:8080/swagger-ui.html`
 
 The default `JPA_DDL_AUTO=update` allows Hibernate to create/update tables from entities. The SQL file is not a migration history. For an existing schema, use `JPA_DDL_AUTO=validate`. See [docs/MIGRATIONS.md](docs/MIGRATIONS.md).
 
-Seeded demo accounts use `demo123`; the seeder runs only when the users table is empty and can be disabled with `SEED_ENABLED=false`.
+When demo mode is enabled, seeded demo accounts use `demo123`; the seeder runs only when the users table is empty.
+
+## Security decisions
+
+The current frontend stores the JWT in `sessionStorage` and sends it as a bearer token. This keeps the existing API and token flow unchanged. `sessionStorage` is not readable by another origin, but any successful cross-site scripting (XSS) attack can read it and reuse the token. HttpOnly cookies would prevent JavaScript from reading a token, but they introduce CSRF risk and require a CSRF defense, `SameSite` policy, secure cookie flags, and credentialed CORS configuration.
+
+Cookie-based authentication is deferred because it would require coordinated frontend, backend, CORS, CSRF, and deployment changes. The current CORS policy is explicit and does not allow credentialed wildcard origins. A future cookie migration should use `HttpOnly`, `Secure`, and an appropriate `SameSite` policy, with CSRF protection and `Access-Control-Allow-Credentials` only for explicit trusted origins.
+
+Refresh tokens and revocation require additional server state and lifecycle rules. A refresh token should be rotated on use, stored only in a protected cookie or hashed server-side, and revoked on logout or account deactivation. Access-token revocation would require a server-side denylist or short-lived tokens plus session/version checks; either approach adds database/cache operations and operational complexity.
 
 ## Documentation
 

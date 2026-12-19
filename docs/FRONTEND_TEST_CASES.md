@@ -2,7 +2,7 @@
 
 These are manual procedures for the current React frontend and Spring Boot API. They have not been executed as a complete test run. `Actual result` and `Status` remain **Not Tested** until performed.
 
-All seeded accounts use `demo123`. Run the backend with MySQL and `SEED_ENABLED=true` for the seeded scenarios.
+All seeded accounts use `demo123`. Run the backend with MySQL and `DEMO_ENABLED=true` for the seeded scenarios.
 
 | Test Case ID | Feature | Preconditions | Steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|

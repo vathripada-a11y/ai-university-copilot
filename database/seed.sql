@@ -6,7 +6,7 @@
 -- ~1,500 attendance records, assignments, submissions and notices are created by
 --   backend/src/main/java/com/sdmit/campuscopilot/config/DataSeeder.java
 -- on first start, when the users table is empty (BCrypt hashes and dates relative to "today"
--- cannot be written as static SQL). Set SEED_ENABLED=false to turn it off in production.
+-- cannot be written as static SQL). Set DEMO_ENABLED=false to turn it off in production.
 --
 -- To reset the demo data:  DROP DATABASE campus_copilot;  then restart the backend.
 -- =============================================================================

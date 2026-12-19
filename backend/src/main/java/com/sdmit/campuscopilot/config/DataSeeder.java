@@ -9,7 +9,6 @@ import com.sdmit.campuscopilot.assignment.SubmissionRepository;
 import com.sdmit.campuscopilot.attendance.AttendanceRecord;
 import com.sdmit.campuscopilot.attendance.AttendanceRecordRepository;
 import com.sdmit.campuscopilot.attendance.AttendanceStatus;
-import com.sdmit.campuscopilot.common.ApiException;
 import com.sdmit.campuscopilot.common.Dates;
 import com.sdmit.campuscopilot.copilot.CopilotLogRepository;
 import com.sdmit.campuscopilot.notice.Notice;
@@ -21,7 +20,7 @@ import com.sdmit.campuscopilot.user.User;
 import com.sdmit.campuscopilot.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -36,9 +35,10 @@ import java.util.Map;
 
 /**
  * Loads the same demo data the frontend mock used (ISE, 5th sem, Section A) on first start, when the users
- * table is empty. All demo accounts use the password "demo123". Disable with SEED_ENABLED=false.
+ * table is empty. All demo accounts use the password "demo123".
  */
 @Component
+@ConditionalOnProperty(name = "app.demo.enabled", havingValue = "true")
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
@@ -53,13 +53,11 @@ public class DataSeeder implements CommandLineRunner {
     private final NoticeRepository notices;
     private final CopilotLogRepository copilotLogs;
     private final PasswordEncoder encoder;
-    private final boolean enabled;
 
     public DataSeeder(UserRepository users, SubjectRepository subjects, TimetableSlotRepository slots,
                       AttendanceRecordRepository attendance, AssignmentRepository assignments,
                       SubmissionRepository submissions, NoticeRepository notices, CopilotLogRepository copilotLogs,
-                      PasswordEncoder encoder,
-                      @Value("${app.seed.enabled:true}") boolean enabled) {
+                      PasswordEncoder encoder) {
         this.users = users;
         this.subjects = subjects;
         this.slots = slots;
@@ -69,13 +67,12 @@ public class DataSeeder implements CommandLineRunner {
         this.notices = notices;
         this.copilotLogs = copilotLogs;
         this.encoder = encoder;
-        this.enabled = enabled;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
-        if (!enabled || users.count() > 0) return;
+        if (users.count() > 0) return;
         log.info("Seeding demo data...");
 
         String hash = encoder.encode(DEMO_PASSWORD);
@@ -129,7 +126,6 @@ public class DataSeeder implements CommandLineRunner {
      */
     @Transactional
     public void reset() {
-        if (!enabled) throw ApiException.badRequest("Demo data reset is disabled on this server");
         submissions.deleteAllInBatch();
         assignments.deleteAllInBatch();
         attendance.deleteAllInBatch();

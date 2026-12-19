@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 export default function Login() {
+  const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState(null);
@@ -152,7 +153,7 @@ export default function Login() {
                 autoComplete="email"
                 value={email}
                 onChange={handleEmailChange}
-                placeholder="name@demo.edu"
+                placeholder="name@institution.edu"
                 disabled={isSubmitting}
                 className="mt-1.5 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-800 focus:bg-white disabled:opacity-60 transition"
               />
@@ -199,7 +200,7 @@ export default function Login() {
           </form>
 
           {/* Demo Accounts Panel */}
-          <div className="mt-8 pt-6 border-t border-slate-100">
+          {demoMode && <div className="mt-8 pt-6 border-t border-slate-100">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -309,7 +310,7 @@ export default function Login() {
                 </span>
               </button>
             </div>
-          </div>
+          </div>}
         </div>
 
         <p className="text-center text-xs text-slate-400 mt-6">
