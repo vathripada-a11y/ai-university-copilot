@@ -1,0 +1,2 @@
+spring.datasource.password=REPLACE_WITH_DB_PASSWORD
+app.jwt.secret=REPLACE_WITH_JWT_SECRET
