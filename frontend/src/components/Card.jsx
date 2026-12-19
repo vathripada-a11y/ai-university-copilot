@@ -1,6 +1,7 @@
 import React from 'react';
 
 export default function Card({
+  as: Component = 'div',
   children,
   className = '',
   padding = 'md',
@@ -14,11 +15,11 @@ export default function Card({
   };
 
   return (
-    <div
+    <Component
       className={`rounded-[20px] border border-black/[0.04] bg-[var(--surface)] shadow-[0_8px_24px_rgba(31,35,64,0.05)] ${paddingStyles[padding] || paddingStyles.md} ${className}`}
       {...props}
     >
       {children}
-    </div>
+    </Component>
   );
 }

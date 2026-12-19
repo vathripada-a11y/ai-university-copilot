@@ -4,6 +4,8 @@ import DataTable from '../../components/DataTable';
 import ErrorState from '../../components/ErrorState';
 import PageHeader from '../../components/PageHeader';
 import { getMyTimetable } from '../../api/timetable';
+import Tabs from '../../components/Tabs';
+import Card from '../../components/Card';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -54,11 +56,17 @@ export default function StudentTimetable() {
     { header: 'Time', accessor: 'time' },
     {
       header: 'Subject',
-      render: (slot) => (
-        <div>
+      render: (slot, rowIdx) => (
+        <Card padding="sm" className={`rounded-[14px] ${[
+          'bg-[var(--pastel-pink)]',
+          'bg-[var(--pastel-beige)]',
+          'bg-[var(--pastel-periwinkle)]',
+          'bg-[var(--pastel-sage)]',
+          'bg-[var(--pastel-lavender)]'
+        ][rowIdx % 5        ]}`}>
           <p className="font-semibold text-slate-900">{slot.subject}</p>
           <p className="text-xs text-slate-500">{slot.code}</p>
-        </div>
+        </Card>
       )
     },
     {
@@ -88,25 +96,14 @@ export default function StudentTimetable() {
         description="Browse your weekly class schedule by day."
       />
 
-      <div role="tablist" aria-label="Timetable day" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {DAYS.map((day) => (
-          <button
-            key={day}
-            id={`day-tab-${day}`}
-            type="button"
-            role="tab"
-            aria-selected={selectedDay === day}
-            onClick={() => setSelectedDay(day)}
-            className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
-              selectedDay === day
-                ? 'border-blue-900 bg-blue-900 text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {day}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={DAYS.map((day) => ({ id: day, label: day }))}
+        activeId={selectedDay}
+        onChange={setSelectedDay}
+        label="Timetable day"
+        idPrefix="day-tab"
+        layout="grid"
+      />
 
       <div role="tabpanel" aria-labelledby={`day-tab-${selectedDay}`} className="space-y-3">
         <h2 className="text-sm font-bold text-slate-900">{selectedDay} classes</h2>

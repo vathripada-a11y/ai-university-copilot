@@ -5,6 +5,13 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import { getMyAssignments, submitAssignment } from '../../api/assignments';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import Input from '../../components/Input';
+import LoadingSkeleton from '../../components/LoadingSkeleton';
+import Modal from '../../components/Modal';
+import Tabs from '../../components/Tabs';
 
 const TABS = [
   { id: 'PENDING', label: 'Pending' },
@@ -120,44 +127,25 @@ export default function StudentAssignments() {
         description="Review deadlines and submit your coursework."
       />
 
-      <div role="tablist" aria-label="Assignment status" className="flex gap-2 overflow-x-auto pb-1">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            id={`assignment-tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`shrink-0 rounded-lg border px-4 py-2 text-sm font-medium transition ${
-              activeTab === tab.id
-                ? 'border-blue-900 bg-blue-900 text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {tab.label}
-            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
-              activeTab === tab.id ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
-            }`}>
-              {counts[tab.id]}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={TABS.map((tab) => ({ ...tab, count: counts[tab.id] }))}
+        activeId={activeTab}
+        onChange={setActiveTab}
+        label="Assignment status"
+        idPrefix="assignment-tab"
+      />
 
       {loading ? (
-        <div role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-          <div aria-hidden="true" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
-          <p className="mt-2 text-xs font-medium text-slate-500">Loading assignments...</p>
-        </div>
+        <LoadingSkeleton rows={3} />
       ) : visibleAssignments.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          No {activeTab.toLowerCase()} assignments.
-        </div>
+        <EmptyState
+          title={`No ${activeTab.toLowerCase()} assignments`}
+          message={`No ${activeTab.toLowerCase()} assignments.`}
+        />
       ) : (
         <div role="tabpanel" aria-labelledby={`assignment-tab-${activeTab}`} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {visibleAssignments.map((assignment) => (
-            <article key={assignment.id} className="flex flex-col rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <Card as="article" key={assignment.id} className="flex flex-col">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">{assignment.subject} · {assignment.code}</p>
@@ -175,13 +163,12 @@ export default function StudentAssignments() {
                   Due {formatDate(assignment.dueDate)}
                 </span>
                 {['PENDING', 'OVERDUE'].includes(assignment.status) && (
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => openSubmitDialog(assignment)}
-                    className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
+                    size="sm"
                   >
                     Submit
-                  </button>
+                  </Button>
                 )}
               </div>
               {assignment.status === 'LATE' && (
@@ -189,68 +176,63 @@ export default function StudentAssignments() {
                   Submitted text/file: {assignment.fileName || (assignment.submissionText ? 'Text response' : 'Not specified')}
                 </p>
               )}
-            </article>
+            </Card>
           ))}
         </div>
       )}
 
-      {selectedAssignment && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/60 p-4 sm:items-center"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !isSubmitting) setSelectedAssignment(null);
-          }}
-        >
-          <section
-            ref={submissionDialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="submission-dialog-title"
-            className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6"
-          >
+      <Modal
+        open={Boolean(selectedAssignment)}
+        onClose={() => setSelectedAssignment(null)}
+        dialogRef={submissionDialogRef}
+        labelledBy="submission-dialog-title"
+        size="lg"
+        closeDisabled={isSubmitting}
+      >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="submission-dialog-title" className="text-lg font-bold text-slate-900">Submit assignment</h2>
-                <p className="mt-1 text-sm text-slate-600">{selectedAssignment.title}</p>
+                <p className="mt-1 text-sm text-slate-600">{selectedAssignment?.title}</p>
               </div>
-              <button
-                type="button"
+              <Button
                 onClick={() => setSelectedAssignment(null)}
                 disabled={isSubmitting}
                 aria-label="Close submission dialog"
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+                variant="ghost"
+                size="sm"
+                className="h-auto w-auto rounded-[12px] p-2 text-[var(--text-muted)]"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </Button>
             </div>
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <label className="block text-sm font-medium text-slate-700">
                 Submission text
-                <textarea
+                <Input
+                  as="textarea"
                   data-dialog-autofocus
                   value={submissionText}
                   onChange={(event) => setSubmissionText(event.target.value)}
                   rows={5}
                   disabled={isSubmitting}
                   placeholder="Write your response..."
-                  className="mt-1.5 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-800 disabled:bg-slate-50"
+                  variant="form"
+                  inputClassName="mt-1.5 resize-y"
                 />
               </label>
               <label className="block text-sm font-medium text-slate-700">
                 File name <span className="font-normal text-slate-500">(optional; no file is uploaded)</span>
-                <span className="mt-1.5 flex items-center gap-2 rounded-lg border border-slate-300 px-3">
-                  <FileText className="h-4 w-4 shrink-0 text-slate-400" />
-                  <input
+                <Input
+                  icon={FileText}
+                  variant="form"
+                  className="mt-1.5"
                     type="text"
                     value={fileName}
                     onChange={(event) => setFileName(event.target.value)}
                     disabled={isSubmitting}
                     placeholder="e.g. assignment.pdf"
-                    className="min-w-0 flex-1 border-0 py-2 text-sm text-slate-900 focus:outline-hidden"
                   />
-                </span>
               </label>
               {submitError && (
                 <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
@@ -258,26 +240,23 @@ export default function StudentAssignments() {
                 </p>
               )}
               <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
+                <Button
                   onClick={() => setSelectedAssignment(null)}
                   disabled={isSubmitting}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  variant="ghost"
+                  className="border border-slate-300 bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--bg)]"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? 'Submitting...' : 'Submit assignment'}
-                </button>
+                </Button>
               </div>
             </form>
-          </section>
-        </div>
-      )}
+      </Modal>
 
       {toast && (
         <div role="status" className="fixed bottom-5 right-5 z-[60] rounded-lg bg-emerald-700 px-4 py-3 text-sm font-medium text-white shadow-lg">

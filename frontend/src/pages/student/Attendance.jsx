@@ -5,6 +5,7 @@ import ErrorState from '../../components/ErrorState';
 import PageHeader from '../../components/PageHeader';
 import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
+import Input from '../../components/Input';
 import { getMyAttendance } from '../../api/attendance';
 
 export default function StudentAttendance() {
@@ -69,9 +70,9 @@ export default function StudentAttendance() {
       header: 'Attendance',
       render: (subject) => (
         <div className="flex min-w-32 items-center gap-3">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg)]">
             <div
-              className={`h-full rounded-full ${subject.percentage < 75 ? 'bg-rose-500' : 'bg-emerald-500'}`}
+              className={`h-full rounded-full ${subject.percentage < 75 ? 'bg-[#D96678]' : 'bg-[#67A47B]'}`}
               style={{ width: `${Math.min(subject.percentage, 100)}%` }}
             />
           </div>
@@ -120,10 +121,12 @@ export default function StudentAttendance() {
           <h2 className="text-sm font-bold text-slate-900">Subject breakdown</h2>
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <span>Subject</span>
-            <select
+            <Input
+              as="select"
               value={selectedSubject}
               onChange={(event) => setSelectedSubject(event.target.value)}
-              className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-800"
+              className="max-w-full"
+              inputClassName="rounded-[14px] px-3 py-2 shadow-none"
             >
               <option value="all">All subjects</option>
               {subjects.map((subject) => (
@@ -131,7 +134,7 @@ export default function StudentAttendance() {
                   {subject.subjectName}
                 </option>
               ))}
-            </select>
+            </Input>
           </label>
         </div>
         <DataTable

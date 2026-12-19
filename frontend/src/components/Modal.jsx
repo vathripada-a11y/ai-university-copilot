@@ -18,7 +18,8 @@ export default function Modal({
   const sizeStyles = {
     sm: 'max-w-md',
     md: 'max-w-xl',
-    lg: 'max-w-3xl'
+    lg: 'max-w-lg',
+    xl: 'max-w-3xl'
   };
 
   return (

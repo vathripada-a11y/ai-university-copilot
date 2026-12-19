@@ -3,6 +3,7 @@ import DataTable from '../../components/DataTable';
 import ErrorState from '../../components/ErrorState';
 import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
+import ListRow from '../../components/ListRow';
 import { getMyNotices } from '../../api/notices';
 
 const formatDate = (date) => new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
@@ -54,11 +55,11 @@ export default function StudentNotices() {
     {
       header: 'Notice',
       render: (notice) => (
-        <div className="min-w-56 max-w-xl whitespace-normal">
-          <p className="font-semibold text-slate-900">{notice.title}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600">{notice.content}</p>
-          <p className="mt-1 text-xs text-slate-400">Published by {notice.publishedBy}</p>
-        </div>
+        <ListRow
+          title={notice.title}
+          meta={`${notice.content} • Published by ${notice.publishedBy}`}
+          className="min-w-56 max-w-xl"
+        />
       )
     },
     {

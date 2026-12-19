@@ -6,13 +6,18 @@ export default function Tabs({
   onChange,
   label = 'Tabs',
   idPrefix = 'tabs',
+  layout = 'flex',
   className = ''
 }) {
+  const layoutStyles = layout === 'grid'
+    ? 'grid grid-cols-3 gap-2 sm:grid-cols-6'
+    : 'flex gap-2 overflow-x-auto pb-1';
+
   return (
     <div
       role="tablist"
       aria-label={label}
-      className={`flex gap-2 overflow-x-auto pb-1 ${className}`}
+      className={`${layoutStyles} ${className}`}
     >
       {items.map((item) => {
         const isActive = item.id === activeId;
