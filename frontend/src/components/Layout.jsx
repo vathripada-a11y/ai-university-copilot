@@ -27,7 +27,13 @@ export default function Layout() {
           onMenuClick={() => setIsSidebarOpen(true)}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main
+          className={`flex-1 max-w-7xl w-full mx-auto ${
+            isCopilotRoute
+              ? 'h-[calc(100vh-5rem)] overflow-hidden p-4 sm:p-6'
+              : 'p-4 sm:p-6 lg:p-8'
+          }`}
+        >
           {/* Unauthorized Redirection Alert Banner */}
           {permissionNotice && (
             <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start justify-between shadow-xs">
