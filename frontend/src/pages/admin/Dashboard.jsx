@@ -15,6 +15,11 @@ import PageHeader from '../../components/PageHeader';
 import ErrorState from '../../components/ErrorState';
 import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
+import Card from '../../components/Card';
+import Button from '../../components/Button';
+import EmptyState from '../../components/EmptyState';
+import LoadingSkeleton from '../../components/LoadingSkeleton';
+import ListRow from '../../components/ListRow';
 import { getAdminStats } from '../../api/users';
 import { getAllNotices } from '../../api/notices';
 import { useAuth } from '../../context/AuthContext';
@@ -54,9 +59,9 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div role="status" aria-live="polite" className="py-16 text-center">
-        <div aria-hidden="true" className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="mt-3 text-xs text-slate-500 font-medium">Loading institutional administration console...</p>
+      <div className="space-y-6">
+        <LoadingSkeleton rows={1} className="h-44" />
+        <LoadingSkeleton rows={4} />
       </div>
     );
   }
@@ -75,12 +80,24 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <PageHeader
-        title="Campus Administration Console"
-        description="SDM Institute of Technology, Ujire • Academic Year 2026-27"
-        badge={<span className="px-2 py-0.5 text-xs font-semibold rounded bg-slate-200 text-slate-800">Master Admin</span>}
-      />
+      <Card padding="lg" className="relative overflow-hidden bg-[var(--primary-soft)]">
+        <div className="relative z-10 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--primary)]">
+            Campus administration
+          </p>
+          <h1 className="font-greeting mt-3 text-3xl font-bold text-[var(--text)] sm:text-4xl">
+            Hi, {user?.name?.split(' ')[0] || 'Admin'}!
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
+            {stats?.activeUsers || 0} active users • {stats?.noticesPublished || 0} notices published
+          </p>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            SDM Institute of Technology, Ujire • Academic Year 2026-27
+          </p>
+        </div>
+        <div aria-hidden="true" className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[var(--accent)]/35" />
+        <div aria-hidden="true" className="absolute right-16 bottom-[-55px] h-32 w-32 rounded-full border-[20px] border-[var(--surface)]/35" />
+      </Card>
 
       {/* Top 4 Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -113,10 +130,39 @@ export default function AdminDashboard() {
         />
       </div>
 
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { title: 'Users', text: 'Manage student and faculty accounts', icon: Users, to: '/admin/users', color: 'bg-[var(--pastel-periwinkle)]' },
+          { title: 'Timetable', text: 'Configure the master schedule', icon: Calendar, to: '/admin/timetable', color: 'bg-[var(--pastel-beige)]' },
+          { title: 'Attendance', text: 'Review campus attendance', icon: CheckCircle2, to: '/admin/attendance', color: 'bg-[var(--pastel-pink)]' },
+          { title: 'Notices', text: 'Publish and manage circulars', icon: Bell, to: '/admin/notices', color: 'bg-[var(--pastel-sage)]' }
+        ].map((module) => (
+          <Card key={module.title} className={`${module.color} flex min-h-44 flex-col justify-between`}>
+            <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--surface)]/75 text-[var(--text)]">
+              <module.icon className="h-5 w-5" />
+            </div>
+            <div className="mt-5">
+              <h2 className="text-base font-bold text-[var(--text)]">{module.title}</h2>
+              <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{module.text}</p>
+            </div>
+            <Button
+              as={Link}
+              to={module.to}
+              variant="accent"
+              size="sm"
+              aria-label={`Open ${module.title}`}
+              className="mt-4 h-9 w-9 self-end p-0"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Card>
+        ))}
+      </div>
+
       {/* Administration Highlights */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Notices & Circulars Overview (2 cols) */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs">
+        <Card className="lg:col-span-2">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-blue-900" />
@@ -134,33 +180,19 @@ export default function AdminDashboard() {
 
           <div className="space-y-3">
             {allNotices.length ? allNotices.slice(0, 4).map((notice) => (
-              <div
+              <ListRow
                 key={notice.id}
-                className="p-3.5 rounded-lg border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-0.5">
-                    <h4 className="text-sm font-semibold text-slate-900">
-                      {notice.title}
-                    </h4>
-                    <p className="text-xs text-slate-500">
-                      Published by {notice.publishedBy} • {notice.publishedDate}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
-                      {notice.audience}
-                    </span>
-                    <StatusBadge status={notice.priority} />
-                  </div>
-                </div>
-              </div>
-            )) : <p className="py-6 text-center text-sm text-slate-500">No notices have been published yet.</p>}
+                icon={Bell}
+                title={notice.title}
+                meta={`Published by ${notice.publishedBy} • ${notice.publishedDate} • ${notice.audience}`}
+                status={<StatusBadge status={notice.priority} />}
+              />
+            )) : <EmptyState title="No notices published" message="No notices have been published yet." className="py-6" />}
           </div>
-        </div>
+          </Card>
 
         {/* System & Institutional Quick Actions (1 col) */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+        <Card className="flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
               <ShieldCheck className="w-4 h-4 text-blue-900" />
@@ -168,7 +200,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="space-y-3">
-              <div className="p-3 rounded-lg border border-slate-200/80 bg-slate-50">
+              <Card padding="sm" className="bg-[var(--bg)] shadow-none">
                 <p className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-blue-900" />
                   SDMIT Department of ISE
@@ -176,48 +208,60 @@ export default function AdminDashboard() {
                 <p className="text-[11px] text-slate-500 mt-1">
                   5th Semester Section A configured with 5 Core Subjects, 10 Student Profiles, and 2 Primary Faculty Members.
                 </p>
-              </div>
+              </Card>
 
               <div className="space-y-2 pt-2">
-                <Link
+                <Button
+                  as={Link}
                   to="/admin/users"
-                  className="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-medium text-slate-800 transition"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-between rounded-[14px] bg-[var(--bg)] px-3 text-[var(--text)] hover:bg-[var(--primary-soft)]"
                 >
                   <span className="flex items-center gap-2">
                     <Users className="w-3.5 h-3.5 text-blue-900" /> Manage Students & Faculty
                   </span>
                   <ArrowRight className="w-3 h-3 text-slate-400" />
-                </Link>
+                </Button>
 
-                <Link
+                <Button
+                  as={Link}
                   to="/admin/timetable"
-                  className="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-medium text-slate-800 transition"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-between rounded-[14px] bg-[var(--bg)] px-3 text-[var(--text)] hover:bg-[var(--primary-soft)]"
                 >
                   <span className="flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-blue-900" /> Configure Master Schedule
                   </span>
                   <ArrowRight className="w-3 h-3 text-slate-400" />
-                </Link>
+                </Button>
 
-                <Link
+                <Button
+                  as={Link}
                   to="/admin/attendance"
-                  className="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-medium text-slate-800 transition"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-between rounded-[14px] bg-[var(--bg)] px-3 text-[var(--text)] hover:bg-[var(--primary-soft)]"
                 >
                   <span className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-blue-900" /> View attendance overview
                   </span>
                   <ArrowRight className="w-3 h-3 text-slate-400" />
-                </Link>
+                </Button>
 
-                <Link
+                <Button
+                  as={Link}
                   to="/admin/notices"
-                  className="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-medium text-slate-800 transition"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-between rounded-[14px] bg-[var(--bg)] px-3 text-[var(--text)] hover:bg-[var(--primary-soft)]"
                 >
                   <span className="flex items-center gap-2">
                     <Bell className="w-3.5 h-3.5 text-blue-900" /> Manage notices
                   </span>
                   <ArrowRight className="w-3 h-3 text-slate-400" />
-                </Link>
+                </Button>
               </div>
             </div>
           </div>
@@ -225,7 +269,7 @@ export default function AdminDashboard() {
           <div className="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
             Signed in as {user?.name}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

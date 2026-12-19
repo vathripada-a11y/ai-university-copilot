@@ -14,6 +14,7 @@ const SIZE_STYLES = {
 
 export default function Button({
   children,
+  as: Component = 'button',
   variant = 'primary',
   size = 'md',
   className = '',
@@ -21,14 +22,17 @@ export default function Button({
   disabled = false,
   ...props
 }) {
+  const componentProps = Component === 'button'
+    ? { type, disabled }
+    : {};
+
   return (
-    <button
-      type={type}
-      disabled={disabled}
+    <Component
+      {...componentProps}
       className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_STYLES[variant] || VARIANT_STYLES.primary} ${SIZE_STYLES[size] || SIZE_STYLES.md} ${className}`}
       {...props}
     >
       {children}
-    </button>
+    </Component>
   );
 }

@@ -15,6 +15,11 @@ import PageHeader from '../../components/PageHeader';
 import ErrorState from '../../components/ErrorState';
 import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
+import Card from '../../components/Card';
+import Button from '../../components/Button';
+import EmptyState from '../../components/EmptyState';
+import LoadingSkeleton from '../../components/LoadingSkeleton';
+import ListRow from '../../components/ListRow';
 import { getMyAttendance } from '../../api/attendance';
 import { getClassesToday } from '../../api/timetable';
 import { getMyAssignments } from '../../api/assignments';
@@ -65,9 +70,9 @@ export default function StudentDashboard() {
 
   if (loading) {
     return (
-      <div role="status" aria-live="polite" className="py-16 text-center">
-        <div aria-hidden="true" className="w-8 h-8 border-3 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="mt-3 text-xs text-slate-500 font-medium">Loading your student dashboard...</p>
+      <div className="space-y-6">
+        <LoadingSkeleton rows={1} className="h-44" />
+        <LoadingSkeleton rows={4} />
       </div>
     );
   }
@@ -89,16 +94,28 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <PageHeader
-        title={`Welcome back, ${user?.name?.split(' ')[0] || 'Student'}!`}
-        description={`ISE 5th Semester • Section ${user?.section || 'A'} • USN: ${user?.usn || 'N/A'}`}
-        badge={<span className="px-2 py-0.5 text-xs font-semibold rounded bg-blue-100 text-blue-800">VTU 2021 Scheme</span>}
-      />
+      <Card padding="lg" className="relative overflow-hidden bg-[var(--primary-soft)]">
+        <div className="relative z-10 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--primary)]">
+            Student dashboard
+          </p>
+          <h1 className="font-greeting mt-3 text-3xl font-bold text-[var(--text)] sm:text-4xl">
+            Hi, {user?.name?.split(' ')[0] || 'Student'}!
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
+            {todayClasses?.count || 0} classes today • {assignmentData?.pendingCount || 0} assignments pending
+          </p>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            ISE 5th Semester • Section {user?.section || 'A'} • USN: {user?.usn || 'N/A'}
+          </p>
+        </div>
+        <div aria-hidden="true" className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[var(--accent)]/35" />
+        <div aria-hidden="true" className="absolute right-16 bottom-[-55px] h-32 w-32 rounded-full border-[20px] border-[var(--surface)]/35" />
+      </Card>
 
       {/* Critical Low Attendance Alert Banner (triggers for Ananya Rao) */}
       {hasLowAttendance && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-300 shadow-xs">
+        <Card className="bg-[var(--pastel-pink)]">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-lg bg-rose-100 text-rose-700 mt-0.5">
               <AlertTriangle className="w-5 h-5 shrink-0" />
@@ -127,9 +144,9 @@ export default function StudentDashboard() {
                   View Attendance Breakdown <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
-            </div>
-          </div>
         </div>
+        </div>
+        </Card>
       )}
 
       {/* Top 4 Stat Cards */}
@@ -171,10 +188,39 @@ export default function StudentDashboard() {
         />
       </div>
 
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { title: 'Attendance', text: 'Check subject-wise progress', icon: CheckCircle2, to: '/student/attendance', color: 'bg-[var(--pastel-pink)]' },
+          { title: 'Timetable', text: 'View today’s classes', icon: Calendar, to: '/student/timetable', color: 'bg-[var(--pastel-periwinkle)]' },
+          { title: 'Assignments', text: 'Review and submit work', icon: ClipboardList, to: '/student/assignments', color: 'bg-[var(--pastel-beige)]' },
+          { title: 'Notices', text: 'See the latest updates', icon: Bell, to: '/student/notices', color: 'bg-[var(--pastel-sage)]' }
+        ].map((module) => (
+          <Card key={module.title} className={`${module.color} flex min-h-44 flex-col justify-between`}>
+            <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--surface)]/75 text-[var(--text)]">
+              <module.icon className="h-5 w-5" />
+            </div>
+            <div className="mt-5">
+              <h2 className="text-base font-bold text-[var(--text)]">{module.title}</h2>
+              <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{module.text}</p>
+            </div>
+            <Button
+              as={Link}
+              to={module.to}
+              variant="accent"
+              size="sm"
+              aria-label={`Open ${module.title}`}
+              className="mt-4 h-9 w-9 self-end p-0"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Card>
+        ))}
+      </div>
+
       {/* Two Column Section: Schedule & Notices */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Classes Today (2 cols) */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs">
+        <Card className="lg:col-span-2">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-blue-900" />
@@ -193,47 +239,27 @@ export default function StudentDashboard() {
           {todayClasses?.slots?.length > 0 ? (
             <div className="space-y-3">
               {todayClasses.slots.map((slot, idx) => (
-                <div
+                <ListRow
                   key={slot.id || idx}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-slate-900">
-                        {slot.subject}
-                      </span>
-                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
-                        {slot.code}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <UserCheck className="w-3.5 h-3.5 text-slate-400" />
-                        {slot.faculty}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                        {slot.room}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-2 sm:mt-0 flex items-center gap-1.5 text-xs font-medium text-blue-950 bg-blue-50 px-2.5 py-1 rounded-md self-start sm:self-auto">
+                  icon={Calendar}
+                  title={`${slot.subject} · ${slot.code}`}
+                  meta={`${slot.faculty} • ${slot.room}`}
+                  status={
+                    <span className="flex items-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-medium text-[var(--primary)]">
                     <Clock className="w-3.5 h-3.5 text-blue-800" />
                     <span>{slot.time}</span>
-                  </div>
-                </div>
+                    </span>
+                  }
+                />
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500 py-6 text-center">
-              No classes scheduled for today.
-            </p>
+            <EmptyState title="No classes today" message="No classes are scheduled for today." className="py-6" />
           )}
-        </div>
+        </Card>
 
         {/* Notices Panel (1 col) */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col">
+        <Card className="flex flex-col">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-blue-900" />
@@ -249,32 +275,19 @@ export default function StudentDashboard() {
 
           <div className="space-y-3 flex-1">
             {notices.length > 0 ? notices.map((notice) => (
-              <div
+              <ListRow
                 key={notice.id}
-                className="p-3 rounded-lg border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h4 className="text-xs font-bold text-slate-900 line-clamp-1">
-                    {notice.title}
-                  </h4>
-                  <StatusBadge status={notice.priority} />
-                </div>
-                <p className="text-[11px] text-slate-600 line-clamp-2 mt-1">
-                  {notice.content}
-                </p>
-                <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400">
-                  <span>{notice.publishedDate}</span>
-                  <span className="font-medium text-slate-600 uppercase">
-                    {notice.audience}
-                  </span>
-                </div>
-              </div>
+                icon={Bell}
+                title={notice.title}
+                meta={`${notice.content} • ${notice.publishedDate} • ${notice.audience}`}
+                status={<StatusBadge status={notice.priority} />}
+              />
             )) : (
-              <p className="py-6 text-center text-sm text-slate-500">No recent notices are available.</p>
+              <EmptyState title="No recent notices" message="No recent notices are available." className="py-6" />
             )}
           </div>
+          </Card>
         </div>
-      </div>
     </div>
   );
 }
