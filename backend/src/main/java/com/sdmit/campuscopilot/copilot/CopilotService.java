@@ -23,6 +23,7 @@ import java.time.format.TextStyle;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Role-aware Copilot. It never receives a user id from the question: identity comes from the JWT, and every
@@ -52,6 +53,7 @@ public class CopilotService {
     private final NoticeService notices;
     private final UserService userService;
     private final CopilotLogRepository logs;
+    private final LlmIntentRouter llmIntentRouter;
 
     public record CopilotResponse(String answer, String toolUsed, String status) {
     }
@@ -90,11 +92,28 @@ public class CopilotService {
         Subject subject = mentioned.isEmpty() ? null : mentioned.get(0);
 
         try {
-            Outcome outcome = switch (me.role()) {
-                case STUDENT -> student(me, n, subject);
-                case FACULTY -> faculty(me, n, subject);
-                case ADMIN -> admin(me, n);
-            };
+            Outcome outcome = null;
+            if (llmIntentRouter.isEnabled()) {
+                Optional<LlmIntentRouter.Intent> intent = llmIntentRouter.route(q, me.role());
+                if (intent.isPresent() && LlmIntentRouter.TOOL_CATALOGS.getOrDefault(me.role(), Set.of())
+                        .contains(intent.get().tool())) {
+                    Subject intentSubject = resolveSubject(intent.get().subject());
+                    if (me.role() == com.sdmit.campuscopilot.user.Role.FACULTY && intentSubject != null
+                            && !intentSubject.getFaculty().getId().equals(me.id())) {
+                        return finish(me, q,
+                                "This request is blocked because the subject is not assigned to your faculty account.",
+                                null, "BLOCKED");
+                    }
+                    outcome = dispatchLlmTool(me, intent.get(), intentSubject, n);
+                }
+            }
+            if (outcome == null) {
+                outcome = switch (me.role()) {
+                    case STUDENT -> student(me, n, subject);
+                    case FACULTY -> faculty(me, n, subject);
+                    case ADMIN -> admin(me, n);
+                };
+            }
             if (outcome == null) return finish(me, q, unsupported(me), null, "UNKNOWN");
             return finish(me, q, outcome.answer(), outcome.tool(), "OK");
         } catch (ApiException ex) {
@@ -107,79 +126,142 @@ public class CopilotService {
 
     private Outcome student(AuthUser me, String n, Subject subject) {
         if (containsAny(n, List.of("next class", "upcoming class", "next lecture"))) {
-            TimetableService.TodayDto today = timetable.today(me);
-            TimetableService.SlotDto next = today.slots().stream()
-                    .filter(s -> subject == null || s.code().equals(subject.getCode())).findFirst().orElse(null);
-            String a = next == null
-                    ? "There are no " + (subject == null ? "" : subject.getName() + " ") + "classes scheduled for " + today.day() + "."
-                    : "Your next scheduled class for " + today.day() + " is " + next.subject() + " at " + next.time()
-                    + " in " + next.room() + " with " + next.faculty() + ".";
-            return new Outcome(a, "myNextClass");
+            return studentNextClass(me, subject);
         }
         if (containsAny(n, List.of("attendance", "shortage", "75 percent", "75"))) {
-            AttendanceService.MyAttendance att = attendance.myAttendance(me.id());
-            List<AttendanceService.SubjectAttendance> rows = att.subjects().stream()
-                    .filter(s -> subject == null || s.subjectId().equals(subject.getId())).toList();
-            if (rows.isEmpty()) return new Outcome("No attendance records are available for that subject.", "myAttendance");
-            String lines = rows.stream().map(s -> "• " + s.subjectName() + ": " + s.percentage() + "% (" + s.attended()
-                    + "/" + s.total() + " classes)" + (s.isLowAttendance() ? " — below 75%" : "")).collect(Collectors.joining("\n"));
-            String overall = subject == null ? "Your overall attendance is " + att.overallPercentage() + "%. " : "";
-            return new Outcome(overall + lines, "myAttendance");
+            return studentAttendance(me, subject);
         }
         if (containsAny(n, List.of("timetable", "schedule", "class schedule", "classes today", "classes"))) {
-            return new Outcome(scheduleText(me, n, subject, "Your"), "myTimetable");
+            return studentTimetable(me, subject, mentionedDay(n), containsAny(n, List.of("weekly", "this week", "week schedule")));
         }
         if (containsAny(n, List.of("assignment", "assignments", "deadline", "deadlines", "due date", "coursework"))) {
-            AssignmentService.MyAssignments mine = assignments.mine(me.id());
-            List<AssignmentService.StudentAssignment> open = mine.assignments().stream()
-                    .filter(a -> a.status().equals("PENDING") || a.status().equals("OVERDUE")).toList();
-            if (open.isEmpty()) return new Outcome("You have no pending or overdue assignments.", "myPendingAssignments");
-            String lines = open.stream().map(a -> "• " + a.title() + " (" + a.subject() + ") — due " + a.dueDate()
-                    + ", " + a.status().toLowerCase()).collect(Collectors.joining("\n"));
-            return new Outcome("You have " + mine.pendingCount() + " pending and " + mine.overdueCount()
-                    + " overdue assignments:\n" + lines, "myPendingAssignments");
+            return studentPendingAssignments(me);
         }
-        if (isNoticeQuestion(n)) return new Outcome(noticeText(me), "recentNotices");
+        if (isNoticeQuestion(n)) return recentNotices(me);
         return null;
     }
 
     private Outcome faculty(AuthUser me, String n, Subject subject) {
         if (containsAny(n, List.of("teaching schedule", "timetable", "schedule", "my classes", "class schedule", "classes"))) {
-            return new Outcome(scheduleText(me, n, subject, "Your teaching"), "myTeachingSchedule");
+            return facultyTeachingSchedule(me, subject, mentionedDay(n),
+                    containsAny(n, List.of("weekly", "this week", "week schedule")));
         }
         if (containsAny(n, List.of("attendance", "shortage", "75 percent", "75"))) {
-            List<Subject> mine = subjects.findByFacultyIdOrderByCode(me.id()).stream()
-                    .filter(s -> subject == null || s.getId().equals(subject.getId())).toList();
-            if (mine.isEmpty()) return new Outcome("No matching courses are assigned to your account.", "myClassAttendanceSummary");
-            String lines = mine.stream().map(s -> {
-                Collection<Double> pcts = attendance.studentPercentages(s).values();
-                double avg = pcts.isEmpty() ? 0 : Math.round(pcts.stream().mapToDouble(d -> d).sum() * 10.0 / pcts.size()) / 10.0;
-                long low = pcts.stream().filter(d -> d < AttendanceService.MIN_PERCENTAGE).count();
-                return "• " + s.getName() + ": " + avg + "% class average; " + low + " of " + pcts.size() + " students below 75%";
-            }).collect(Collectors.joining("\n"));
-            return new Outcome("Attendance summary for your assigned courses:\n" + lines, "myClassAttendanceSummary");
+            return facultyAttendanceSummary(me, subject);
         }
-        if (isNoticeQuestion(n)) return new Outcome(noticeText(me), "recentNotices");
+        if (isNoticeQuestion(n)) return recentNotices(me);
         return null;
     }
 
     private Outcome admin(AuthUser me, String n) {
         UserService.AdminStats s = userService.stats();
         if (containsAny(n, List.of("total students", "student count", "number of students", "how many students"))) {
-            return new Outcome("There are " + s.totalStudents() + " students in the system.", "totalStudents");
+            return adminTotalStudents(s);
         }
         if (containsAny(n, List.of("total faculty", "faculty count", "number of faculty", "how many faculty"))) {
-            return new Outcome("There are " + s.totalFaculty() + " faculty members in the system.", "totalFaculty");
+            return adminTotalFaculty(s);
         }
         if (containsAny(n, List.of("active user", "active account", "active user count"))) {
-            return new Outcome(s.activeUsers() + " user accounts are active.", "activeUsers");
+            return adminActiveUsers(s);
         }
         if (containsAny(n, List.of("system overview", "system summary", "campus summary", "overview", "how many users", "how many notices"))) {
-            return new Outcome("System overview: " + s.totalStudents() + " students, " + s.totalFaculty() + " faculty, "
-                    + s.activeUsers() + " active users, and " + s.noticesPublished() + " published notices.", "systemOverview");
+            return adminSystemOverview(s);
         }
-        if (isNoticeQuestion(n)) return new Outcome(noticeText(me), "recentNotices");
+        if (isNoticeQuestion(n)) return recentNotices(me);
         return null;
+    }
+
+    private Outcome dispatchLlmTool(AuthUser me, LlmIntentRouter.Intent intent, Subject subject, String n) {
+        String day = resolveDay(intent.day(), n);
+        return switch (intent.tool()) {
+            case "myNextClass" -> studentNextClass(me, subject);
+            case "myAttendance" -> studentAttendance(me, subject);
+            case "myTimetable" -> studentTimetable(me, subject, day, intent.weekly());
+            case "myPendingAssignments" -> studentPendingAssignments(me);
+            case "myTeachingSchedule" -> facultyTeachingSchedule(me, subject, day, intent.weekly());
+            case "myClassAttendanceSummary" -> facultyAttendanceSummary(me, subject);
+            case "totalStudents" -> adminTotalStudents(userService.stats());
+            case "totalFaculty" -> adminTotalFaculty(userService.stats());
+            case "activeUsers" -> adminActiveUsers(userService.stats());
+            case "systemOverview" -> adminSystemOverview(userService.stats());
+            case "recentNotices" -> recentNotices(me);
+            default -> null;
+        };
+    }
+
+    private Outcome studentNextClass(AuthUser me, Subject subject) {
+        TimetableService.TodayDto today = timetable.today(me);
+        TimetableService.SlotDto next = today.slots().stream()
+                .filter(s -> subject == null || s.code().equals(subject.getCode())).findFirst().orElse(null);
+        String answer = next == null
+                ? "There are no " + (subject == null ? "" : subject.getName() + " ") + "classes scheduled for " + today.day() + "."
+                : "Your next scheduled class for " + today.day() + " is " + next.subject() + " at " + next.time()
+                + " in " + next.room() + " with " + next.faculty() + ".";
+        return new Outcome(answer, "myNextClass");
+    }
+
+    private Outcome studentAttendance(AuthUser me, Subject subject) {
+        AttendanceService.MyAttendance att = attendance.myAttendance(me.id());
+        List<AttendanceService.SubjectAttendance> rows = att.subjects().stream()
+                .filter(s -> subject == null || s.subjectId().equals(subject.getId())).toList();
+        if (rows.isEmpty()) return new Outcome("No attendance records are available for that subject.", "myAttendance");
+        String lines = rows.stream().map(s -> "• " + s.subjectName() + ": " + s.percentage() + "% (" + s.attended()
+                + "/" + s.total() + " classes)" + (s.isLowAttendance() ? " — below 75%" : "")).collect(Collectors.joining("\n"));
+        String overall = subject == null ? "Your overall attendance is " + att.overallPercentage() + "%. " : "";
+        return new Outcome(overall + lines, "myAttendance");
+    }
+
+    private Outcome studentTimetable(AuthUser me, Subject subject, String day, boolean weekly) {
+        return new Outcome(scheduleText(me, subject, "Your", day, weekly), "myTimetable");
+    }
+
+    private Outcome studentPendingAssignments(AuthUser me) {
+        AssignmentService.MyAssignments mine = assignments.mine(me.id());
+        List<AssignmentService.StudentAssignment> open = mine.assignments().stream()
+                .filter(a -> a.status().equals("PENDING") || a.status().equals("OVERDUE")).toList();
+        if (open.isEmpty()) return new Outcome("You have no pending or overdue assignments.", "myPendingAssignments");
+        String lines = open.stream().map(a -> "• " + a.title() + " (" + a.subject() + ") — due " + a.dueDate()
+                + ", " + a.status().toLowerCase()).collect(Collectors.joining("\n"));
+        return new Outcome("You have " + mine.pendingCount() + " pending and " + mine.overdueCount()
+                + " overdue assignments:\n" + lines, "myPendingAssignments");
+    }
+
+    private Outcome facultyTeachingSchedule(AuthUser me, Subject subject, String day, boolean weekly) {
+        return new Outcome(scheduleText(me, subject, "Your teaching", day, weekly), "myTeachingSchedule");
+    }
+
+    private Outcome facultyAttendanceSummary(AuthUser me, Subject subject) {
+        List<Subject> mine = subjects.findByFacultyIdOrderByCode(me.id()).stream()
+                .filter(s -> subject == null || s.getId().equals(subject.getId())).toList();
+        if (mine.isEmpty()) return new Outcome("No matching courses are assigned to your account.", "myClassAttendanceSummary");
+        String lines = mine.stream().map(s -> {
+            Collection<Double> pcts = attendance.studentPercentages(s).values();
+            double avg = pcts.isEmpty() ? 0 : Math.round(pcts.stream().mapToDouble(d -> d).sum() * 10.0 / pcts.size()) / 10.0;
+            long low = pcts.stream().filter(d -> d < AttendanceService.MIN_PERCENTAGE).count();
+            return "• " + s.getName() + ": " + avg + "% class average; " + low + " of " + pcts.size() + " students below 75%";
+        }).collect(Collectors.joining("\n"));
+        return new Outcome("Attendance summary for your assigned courses:\n" + lines, "myClassAttendanceSummary");
+    }
+
+    private Outcome adminTotalStudents(UserService.AdminStats stats) {
+        return new Outcome("There are " + stats.totalStudents() + " students in the system.", "totalStudents");
+    }
+
+    private Outcome adminTotalFaculty(UserService.AdminStats stats) {
+        return new Outcome("There are " + stats.totalFaculty() + " faculty members in the system.", "totalFaculty");
+    }
+
+    private Outcome adminActiveUsers(UserService.AdminStats stats) {
+        return new Outcome(stats.activeUsers() + " user accounts are active.", "activeUsers");
+    }
+
+    private Outcome adminSystemOverview(UserService.AdminStats stats) {
+        return new Outcome("System overview: " + stats.totalStudents() + " students, " + stats.totalFaculty() + " faculty, "
+                + stats.activeUsers() + " active users, and " + stats.noticesPublished() + " published notices.", "systemOverview");
+    }
+
+    private Outcome recentNotices(AuthUser me) {
+        return new Outcome(noticeText(me), "recentNotices");
     }
 
     // ---------------- shared answer builders ----------------
@@ -196,9 +278,7 @@ public class CopilotService {
                 .collect(Collectors.joining("\n"));
     }
 
-    private String scheduleText(AuthUser me, String n, Subject subject, String owner) {
-        boolean weekly = containsAny(n, List.of("weekly", "this week", "week schedule"));
-        String day = mentionedDay(n);
+    private String scheduleText(AuthUser me, Subject subject, String owner, String day, boolean weekly) {
         List<TimetableService.SlotDto> slots = timetable.mine(me).stream()
                 .filter(s -> subject == null || s.code().equals(subject.getCode()))
                 .filter(s -> weekly || s.day().equals(day)).toList();
@@ -223,6 +303,17 @@ public class CopilotService {
         return target.getDisplayName(TextStyle.FULL, Locale.ENGLISH);
     }
 
+    private String resolveDay(String day, String n) {
+        if (day != null) {
+            for (DayOfWeek d : DayOfWeek.values()) {
+                if (d.getDisplayName(TextStyle.FULL, Locale.ENGLISH).equalsIgnoreCase(day.trim())) {
+                    return d.getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+                }
+            }
+        }
+        return mentionedDay(n);
+    }
+
     private String unsupported(AuthUser me) {
         String hint = switch (me.role()) {
             case STUDENT -> "Ask about your attendance, timetable or next class, pending assignments, or recent notices.";
@@ -237,6 +328,15 @@ public class CopilotService {
     private List<Subject> findMentionedSubjects(String n) {
         return subjects.findAll().stream().filter(s -> java.util.stream.Stream.of(s.getName(), s.getCode(), s.getShortName())
                 .anyMatch(t -> t != null && containsWord(n, normalize(t)))).toList();
+    }
+
+    private Subject resolveSubject(String value) {
+        if (value == null || value.isBlank()) return null;
+        String normalized = normalize(value);
+        return subjects.findAll().stream()
+                .filter(s -> Stream.of(s.getName(), s.getCode(), s.getShortName())
+                        .anyMatch(t -> t != null && normalize(t).equals(normalized)))
+                .findFirst().orElse(null);
     }
 
     private boolean mentionsAnotherPerson(String n, AuthUser me) {
