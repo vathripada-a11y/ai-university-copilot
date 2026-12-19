@@ -4,6 +4,8 @@ import DataTable from '../../components/DataTable';
 import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { getAdminAttendanceOverview } from '../../api/attendance';
+import Card from '../../components/Card';
+import Input from '../../components/Input';
 
 export default function AttendanceOverview() {
   const [rows, setRows] = useState([]);
@@ -65,8 +67,8 @@ export default function AttendanceOverview() {
       header: 'Attendance',
       render: (row) => (
         <div className="flex min-w-32 items-center gap-3">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-            <div className={`h-full rounded-full ${row.percentage < 75 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(row.percentage, 100)}%` }} />
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg)]">
+            <div className={`h-full rounded-full ${row.percentage < 75 ? 'bg-[#D96678]' : 'bg-[#67A47B]'}`} style={{ width: `${Math.min(row.percentage, 100)}%` }} />
           </div>
           <span className="w-12 text-right font-semibold">{row.percentage}%</span>
         </div>
@@ -85,24 +87,23 @@ export default function AttendanceOverview() {
       <PageHeader title="Attendance Overview" description="Read-only attendance percentages across students and subjects." />
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
 
-      <section className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+      <Card padding="sm" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="relative block">
           <span className="sr-only">Search students or subjects</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search student or subject" className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-800" />
+          <Input type="search" icon={Search} variant="form" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search student or subject" inputClassName="pl-9" />
         </label>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <span>Subject</span>
-          <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-800">
+          <Input as="select" variant="form" value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} inputClassName="min-w-0 flex-1">
             <option value="ALL">All subjects</option>
             {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
-          </select>
+          </Input>
         </label>
         <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
           <input type="checkbox" checked={shortageOnly} onChange={(event) => setShortageOnly(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-900 focus:ring-blue-800" />
           Shortage only (&lt; 75%)
         </label>
-      </section>
+      </Card>
 
       {!error && (
         <DataTable

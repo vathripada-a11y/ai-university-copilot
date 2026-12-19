@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Eraser, Send, Sparkles, UserRound } from 'lucide-react';
 import { askCopilot } from '../api/copilot';
 import { useAuth } from '../context/AuthContext';
+import Card from './Card';
 
 const ROLE_PROMPTS = {
   STUDENT: [
@@ -87,7 +88,11 @@ export default function ChatPanel() {
   };
 
   return (
-    <section className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <Card
+      as="section"
+      padding="none"
+      className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-4xl flex-col overflow-hidden rounded-[20px]"
+    >
       <header className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-4 py-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-900 text-white"><Bot className="h-5 w-5" /></span>
@@ -178,6 +183,6 @@ export default function ChatPanel() {
           </button>
         </form>
       </footer>
-    </section>
+    </Card>
   );
 }
