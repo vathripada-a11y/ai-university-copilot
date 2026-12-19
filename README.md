@@ -4,7 +4,7 @@ SDMIT Ujire — 5th Semester ISE Mini Project
 
 ## What this project is
 
-AI University Copilot is a role-based campus management platform for students, faculty, and admins, covering attendance, timetable, assignments, and notices. The current Copilot is a server-side rule-based keyword assistant that maps questions to permitted backend tools and builds answers from the signed-in user's permitted data. It is not an AI/LLM model.
+AI University Copilot is a role-based campus management platform for students, faculty, and admins, covering attendance, timetable, assignments, and notices. By default, the Copilot uses server-side rule-based keyword routing. An optional LLM intent router, disabled by default, classifies a question into a fixed per-role list of tools; it never receives campus data, and answers always come from the existing permission-checked services. If the LLM is disabled or fails, keyword rules answer.
 
 ## Current implementation
 
@@ -16,7 +16,7 @@ This repository contains a React/Vite frontend and a Spring Boot 3 backend for r
 - JWT bearer authentication
 - MySQL 8 persistence
 - Bean Validation and springdoc OpenAPI/Swagger
-- Server-side rule-based Copilot responses using the signed-in account's permitted data
+- Copilot routing uses server-side keyword rules by default; optional LLM intent routing can classify questions into fixed per-role tools, while answers still come from permission-checked services
 
 ## Architecture
 
@@ -29,11 +29,11 @@ Browser
   -> MySQL
 ```
 
-The Copilot sits in the backend `copilot/` package. Its controller receives authenticated questions, its service applies privacy and ownership guards, and its rule-based keyword router dispatches to existing role-specific tools that use the normal services and repositories.
+The Copilot sits in the backend `copilot/` package. Its controller receives authenticated questions, its service applies privacy and ownership guards, and a keyword router (or, if enabled, an optional LLM intent router that only picks a tool from a fixed per-role list) dispatches to role-specific tools that use the normal services and repositories.
 
 ## Roles and demo accounts
 
-Demo accounts exist only when `DEMO_ENABLED=true` on the backend. The demo password is `demo123`, confirmed in `DataSeeder`.
+Demo accounts exist only when `DEMO_ENABLED=true` on the backend. The demo password is `demo123`.
 
 | Role | What they can do | Demo emails |
 |---|---|---|
@@ -122,6 +122,7 @@ ai-university-copilot/
 - Faculty dashboard, teaching timetable, offerings/rosters, attendance marking, assignment creation, and notices
 - Admin dashboard, user management, timetable management, attendance overview, notice management, Copilot logs, and demo reset
 - Server-side rule-based Copilot responses using the signed-in account's permitted data
+- Optional LLM intent routing, implemented but disabled by default
 
 Not present: signup, password reset, profile editing, grading, real file upload, exams/marks.
 
@@ -159,7 +160,14 @@ The backend reads these environment variables:
 | `JWT_EXPIRATION_MS` | `7200000` (2 hours) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` |
 | `DEMO_ENABLED` | `false` |
+| `LLM_ENABLED` | `false` |
+| `LLM_BASE_URL` | Empty |
+| `LLM_API_KEY` | Empty; **secret — never commit** |
+| `LLM_MODEL` | Empty |
+| `LLM_TIMEOUT_MS` | `5000` |
 | `PORT` | `8080` |
+
+Privacy note: when LLM routing is enabled, the text of allowed questions is sent to the configured provider; questions containing private terms or other people's identifiers are blocked before that.
 
 Generate a JWT secret in Windows PowerShell 5.1:
 
@@ -223,6 +231,12 @@ The current frontend stores the JWT in `sessionStorage` and sends it as a bearer
 Cookie-based authentication is deferred because it would require coordinated frontend, backend, CORS, CSRF, and deployment changes. The current CORS policy is explicit and does not allow credentialed wildcard origins. A future cookie migration should use `HttpOnly`, `Secure`, and an appropriate `SameSite` policy, with CSRF protection and `Access-Control-Allow-Credentials` only for explicit trusted origins.
 
 Refresh tokens and revocation require additional server state and lifecycle rules. A refresh token should be rotated on use, stored only in a protected cookie or hashed server-side, and revoked on logout or account deactivation. Access-token revocation would require a server-side denylist or short-lived tokens plus session/version checks; either approach adds database/cache operations and operational complexity.
+
+## Planned work
+
+- Testing against a provider
+- Analytics
+- Admin summaries
 
 ## Documentation
 
