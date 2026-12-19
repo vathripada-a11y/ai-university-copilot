@@ -136,11 +136,11 @@ export default function TimetableManagement() {
     },
     {
       header: 'Faculty',
-      render: (slot) => <span className="inline-flex items-center gap-2"><UserRound className="h-4 w-4 text-slate-400" />{slot.faculty}</span>
+      render: (slot) => <span className="inline-flex items-center gap-2"><UserRound className="h-4 w-4 text-[var(--text-muted)]" />{slot.faculty}</span>
     },
     {
       header: 'Room',
-      render: (slot) => <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-slate-400" />{slot.room}</span>
+      render: (slot) => <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-[var(--text-muted)]" />{slot.room}</span>
     },
     {
       header: 'Actions',

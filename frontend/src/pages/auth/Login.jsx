@@ -144,7 +144,7 @@ export default function Login() {
 
           {/* Login Form */}
           <form className="space-y-4" onSubmit={handleLoginSubmit} noValidate={false}>
-            <div>
+            <div className="min-w-0 flex-1">
               <label
                 htmlFor="email"
                 className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
@@ -165,7 +165,7 @@ export default function Login() {
               />
             </div>
 
-            <div>
+            <div className="min-w-0 flex-1">
               <label
                 htmlFor="password"
                 className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
@@ -213,7 +213,7 @@ export default function Login() {
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                 Quick 1-Click Demo Accounts
               </span>
-              <span className="text-[10px] text-slate-400 font-mono">pwd: demo123</span>
+              <span className="text-[10px] text-[var(--text-muted)] font-mono">pwd: demo123</span>
             </div>
 
             <div className="grid grid-cols-1 gap-2">
@@ -226,10 +226,10 @@ export default function Login() {
                 className="w-full h-auto justify-between rounded-[16px] bg-[var(--pastel-periwinkle)] p-3 text-left text-xs hover:bg-[var(--pastel-periwinkle)]"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-md bg-blue-100 text-blue-800 flex items-center justify-center font-bold">
+                  <div className="w-7 h-7 rounded-[10px] bg-[var(--surface)]/70 text-[var(--primary)] flex items-center justify-center font-bold">
                     <User className="w-3.5 h-3.5" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-slate-900 group-hover:text-blue-900">
                       Ananya Rao (Student 1)
                     </p>
@@ -252,10 +252,10 @@ export default function Login() {
                 className="w-full h-auto justify-between rounded-[16px] bg-[var(--pastel-sage)] p-3 text-left text-xs hover:bg-[var(--pastel-sage)]"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-md bg-blue-100 text-blue-800 flex items-center justify-center font-bold">
+                  <div className="w-7 h-7 rounded-[10px] bg-[var(--surface)]/70 text-[var(--primary)] flex items-center justify-center font-bold">
                     <User className="w-3.5 h-3.5" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-slate-900 group-hover:text-blue-900">
                       Rahul Shetty (Student 2)
                     </p>
@@ -278,7 +278,7 @@ export default function Login() {
                 className="w-full h-auto justify-between rounded-[16px] bg-[var(--pastel-lavender)] p-3 text-left text-xs hover:bg-[var(--pastel-lavender)]"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-md bg-purple-100 text-purple-800 flex items-center justify-center font-bold">
+                  <div className="w-7 h-7 rounded-[10px] bg-[var(--surface)]/70 text-[var(--primary)] flex items-center justify-center font-bold">
                     <BookOpen className="w-3.5 h-3.5" />
                   </div>
                   <div>
@@ -304,7 +304,7 @@ export default function Login() {
                 className="w-full h-auto justify-between rounded-[16px] bg-[var(--pastel-beige)] p-3 text-left text-xs hover:bg-[var(--pastel-beige)]"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-md bg-slate-200 text-slate-800 flex items-center justify-center font-bold">
+                  <div className="w-7 h-7 rounded-[10px] bg-[var(--surface)]/70 text-[var(--text)] flex items-center justify-center font-bold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                   </div>
                   <div>
@@ -324,7 +324,7 @@ export default function Login() {
           </div>}
         </Card>
 
-        <p className="text-center text-xs text-slate-400 mt-6">
+        <p className="text-center text-xs text-[var(--text-muted)] mt-6">
           SDMIT Ujire • 5th Semester ISE Mini Project Prototype
         </p>
       </div>

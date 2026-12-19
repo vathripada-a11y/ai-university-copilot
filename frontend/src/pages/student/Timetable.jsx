@@ -73,7 +73,7 @@ export default function StudentTimetable() {
       header: 'Faculty',
       render: (slot) => (
         <span className="inline-flex items-center gap-2">
-          <UserRound className="h-4 w-4 text-slate-400" />
+          <UserRound className="h-4 w-4 text-[var(--text-muted)]" />
           {slot.faculty}
         </span>
       )
@@ -82,7 +82,7 @@ export default function StudentTimetable() {
       header: 'Room',
       render: (slot) => (
         <span className="inline-flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-slate-400" />
+          <MapPin className="h-4 w-4 text-[var(--text-muted)]" />
           {slot.room}
         </span>
       )

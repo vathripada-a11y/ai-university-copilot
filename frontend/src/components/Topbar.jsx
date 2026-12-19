@@ -41,7 +41,7 @@ export default function Topbar({ onMenuClick, isMenuOpen = false }) {
           onClick={onMenuClick}
           aria-controls="primary-navigation"
           aria-expanded={isMenuOpen}
-          className="p-2 -ml-2 rounded-full text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors lg:hidden"
+          className="p-2 -ml-2 rounded-full text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors duration-200 lg:hidden"
           aria-label="Toggle navigation"
         >
           <Menu className="w-5 h-5" />
@@ -107,7 +107,7 @@ export default function Topbar({ onMenuClick, isMenuOpen = false }) {
             disabled={isResetting}
             aria-label={isResetting ? 'Resetting demo data' : 'Reset demo data'}
             title="Reset demo data"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-muted)] transition hover:bg-[var(--pastel-beige)] hover:text-[var(--text)] disabled:cursor-wait disabled:opacity-60 lg:w-auto lg:gap-2 lg:px-3"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-muted)] transition-colors duration-200 hover:bg-[var(--pastel-beige)] hover:text-[var(--text)] disabled:cursor-wait disabled:opacity-60 lg:w-auto lg:gap-2 lg:px-3"
           >
             <RotateCcw className={`h-4 w-4 ${isResetting ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span className="hidden text-xs font-medium lg:inline">Reset demo data</span>
@@ -119,7 +119,7 @@ export default function Topbar({ onMenuClick, isMenuOpen = false }) {
           onClick={logout}
           aria-label="Log out"
           title="Sign out of current account"
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-muted)] transition-colors duration-200 hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Logout</span>

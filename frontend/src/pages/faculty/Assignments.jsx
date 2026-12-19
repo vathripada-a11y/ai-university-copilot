@@ -243,7 +243,7 @@ export default function FacultyAssignments() {
                     </p>
                   </div>
                   <div role="progressbar" aria-label="Submission progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={submissionData.totalCount ? (submissionData.submittedCount / submissionData.totalCount) * 100 : 0} className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
-                    <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${submissionData.totalCount ? (submissionData.submittedCount / submissionData.totalCount) * 100 : 0}%` }} />
+                    <div className="h-full rounded-full bg-emerald-600 transition-all duration-200" style={{ width: `${submissionData.totalCount ? (submissionData.submittedCount / submissionData.totalCount) * 100 : 0}%` }} />
                   </div>
                 </div>
 
@@ -259,7 +259,7 @@ export default function FacultyAssignments() {
                     idPrefix={null}
                   />
                   <label className="relative block w-full sm:max-w-xs">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
                     <Input type="search" variant="form" value={submissionSearch} onChange={(event) => setSubmissionSearch(event.target.value)} placeholder="Search name or USN" aria-label="Search submissions by name or USN" inputClassName="pl-9" />
                   </label>
                 </div>
@@ -271,7 +271,7 @@ export default function FacultyAssignments() {
                     visibleSubmissions.length === 0 ? (
                       <EmptyState title="No submissions" message={submissionData.submittedCount === 0 && !submissionSearch ? 'No submissions yet.' : 'No submissions match your search.'} />
                     ) : visibleSubmissions.map((submission) => (
-                      <article key={submission.studentId} className="rounded-lg border border-slate-200 p-4">
+                      <Card as="article" key={submission.studentId} padding="sm" className="shadow-none">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <h3 className="text-sm font-semibold text-slate-900">{submission.name}</h3>
@@ -284,7 +284,7 @@ export default function FacultyAssignments() {
                           {submission.fileName && <p className="font-medium">File: {submission.fileName}</p>}
                           {!submission.text && !submission.fileName && <p className="text-slate-500">No submission text or file provided.</p>}
                         </div>
-                      </article>
+                      </Card>
                     ))
                   ) : visibleNotSubmitted.length === 0 ? (
                     <EmptyState title="No students" message={submissionData.notSubmitted.length === 0 && !submissionSearch ? 'All students have submitted.' : 'No students match your search.'} />

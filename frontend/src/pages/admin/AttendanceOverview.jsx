@@ -100,7 +100,7 @@ export default function AttendanceOverview() {
           </Input>
         </label>
         <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
-          <input type="checkbox" checked={shortageOnly} onChange={(event) => setShortageOnly(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-900 focus:ring-blue-800" />
+          <input type="checkbox" checked={shortageOnly} onChange={(event) => setShortageOnly(event.target.checked)} className="h-4 w-4 rounded border-[var(--text-muted)] text-[var(--primary)] focus:ring-[var(--primary)]" />
           Shortage only (&lt; 75%)
         </label>
       </Card>

@@ -221,7 +221,7 @@ export default function AdminDashboard() {
                   <span className="flex items-center gap-2">
                     <Users className="w-3.5 h-3.5 text-blue-900" /> Manage Students & Faculty
                   </span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
                 </Button>
 
                 <Button
@@ -234,7 +234,7 @@ export default function AdminDashboard() {
                   <span className="flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-blue-900" /> Configure Master Schedule
                   </span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
                 </Button>
 
                 <Button
@@ -247,7 +247,7 @@ export default function AdminDashboard() {
                   <span className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-blue-900" /> View attendance overview
                   </span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
                 </Button>
 
                 <Button
@@ -260,13 +260,13 @@ export default function AdminDashboard() {
                   <span className="flex items-center gap-2">
                     <Bell className="w-3.5 h-3.5 text-blue-900" /> Manage notices
                   </span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+          <div className="mt-6 pt-4 border-t border-slate-100 text-[11px] text-[var(--text-muted)] text-center">
             Signed in as {user?.name}
           </div>
         </Card>

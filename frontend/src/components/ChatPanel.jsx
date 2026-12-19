@@ -188,7 +188,7 @@ export default function ChatPanel() {
               disabled={loading}
               className="block max-h-28 w-full resize-none rounded-full border-0 bg-transparent px-3 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25 disabled:bg-transparent"
             />
-            <span className="mt-1 block text-right text-[11px] text-slate-400">{question.length}/500 · Enter to send, Shift+Enter for a new line</span>
+            <span className="mt-1 block text-right text-[11px] text-[var(--text-muted)]">{question.length}/500 · Enter to send, Shift+Enter for a new line</span>
           </label>
           <button type="submit" disabled={loading || !question.trim()} aria-label="Send question" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--text)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E7B928] disabled:cursor-not-allowed disabled:opacity-50">
             <Send className="h-4 w-4" />

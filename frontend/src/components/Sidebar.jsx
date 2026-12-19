@@ -83,7 +83,7 @@ export default function Sidebar({ isOpen, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Close navigation"
-          className="fixed inset-0 z-40 bg-[#1F2340]/45 backdrop-blur-sm lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-[#1F2340]/45 backdrop-blur-sm lg:hidden transition-opacity duration-200"
         />
       )}
 
@@ -118,7 +118,7 @@ export default function Sidebar({ isOpen, onClose }) {
           {/* Mobile Close Button */}
           <button
             onClick={onClose}
-            className="p-2 rounded-full text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors lg:hidden"
+            className="p-2 rounded-full text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors duration-200 lg:hidden"
             aria-label="Close sidebar"
           >
             <X className="w-5 h-5" />
@@ -173,7 +173,7 @@ export default function Sidebar({ isOpen, onClose }) {
               <Bot className="w-5 h-5" />
             </div>
             <p className="text-sm font-semibold">Ask Copilot</p>
-            <p className="mt-1 text-xs leading-5 text-white/75">
+            <p className="mt-1 text-xs leading-5 text-white/90">
               Get help with your campus day.
             </p>
           </div>

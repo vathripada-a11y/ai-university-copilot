@@ -59,7 +59,7 @@ export default function TeachingTimetable() {
       header: 'Section',
       render: () => (
         <span className="inline-flex items-center gap-2">
-          <Users className="h-4 w-4 text-slate-400" />
+          <Users className="h-4 w-4 text-[var(--text-muted)]" />
           ISE 5th Sem - Section A
         </span>
       )
@@ -68,7 +68,7 @@ export default function TeachingTimetable() {
       header: 'Room',
       render: (slot) => (
         <span className="inline-flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-slate-400" />
+          <MapPin className="h-4 w-4 text-[var(--text-muted)]" />
           {slot.room}
         </span>
       )
